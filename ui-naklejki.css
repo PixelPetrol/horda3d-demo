@@ -1,0 +1,294 @@
+/* ============================================================================
+   ui-naklejki.css — WYGLĄD „B1 NAKLEJKI" (28.11.2026, wybór właściciela z makiet)
+   Makieta i uzasadnienie: dokumenty/menu-makiety/warianty-2026-11/index.html (?v=B&t=3).
+
+   DECYZJE WŁAŚCICIELA: styl B1 (płaskie naklejki: ciemny kontur 3 px, biały obrys, twardy cień,
+   lekkie przekrzywienie), ZIELONY LIŚĆ zamiast granatu, tło menu = plansza „Osiedle Nonny",
+   interfejs dopasowany do sterowania (klasy `wej-klaw / wej-pad / wej-dotyk` na body).
+
+   JAK TO DZIAŁA: arkusz wjeżdża OSTATNI i wszystko siedzi pod `body.ui-nk` — klasę ustawia main.js
+   (sekcja „WYGLĄD NAKLEJKI"), `?ui=stare` ją wyłącza i gra wygląda jak przed 28.11 (drewno i kreda).
+   `body.ui-nk #id` ma wyższą specyficzność niż stare `#id` i ich bloki @media, więc nic nie kasujemy.
+   Rozmiary bazowe = telefon w poziomie; na PC całość powiększa `hudSkala()` (`zoom`, zmienne --hs/--ho).
+   ============================================================================ */
+body.ui-nk{
+  --nk-k:#1b1b22; --nk-pom:#ff8a1f; --nk-pom2:#ffb45c; --nk-krem:#fff4d6; --nk-zol:#ffd23e;
+  --nk-ziel:#1f7a3d; --nk-ziel2:#0e4a23; --nk-czer:#e2404a; --nk-fiol:#7a3fd6;
+  --nk-c:0 0 0 2px #fff,3px 5px 0 2px rgba(0,0,0,.38);                      /* biały obrys + twardy cień (przy `border`) */
+  --nk-cb:0 0 0 3px var(--nk-k),0 0 0 5px #fff,3px 6px 0 5px rgba(0,0,0,.38);/* to samo bez `border` (nie zmienia rozmiaru pola) */
+  --nk-ob:1px 1px 0 var(--nk-k),-1px 1px 0 var(--nk-k),1px -1px 0 var(--nk-k),-1px -1px 0 var(--nk-k);
+  --nk-ob2:2px 2px 0 var(--nk-k),-2px 2px 0 var(--nk-k),2px -2px 0 var(--nk-k),-2px -2px 0 var(--nk-k),0 2px 0 var(--nk-k),2px 0 0 var(--nk-k),-2px 0 0 var(--nk-k),0 -2px 0 var(--nk-k);
+}
+
+/* ═════════════════════════ HUD W BIEGU ═════════════════════════ */
+/* pasek XP: pomarańczowy z białą krawędzią; złoty = następny awans otworzy karty */
+body.ui-nk #xpwrap{height:calc(11px * var(--hs,1));background:var(--nk-k);box-shadow:none}
+body.ui-nk #xpbar{box-sizing:border-box;background:var(--nk-pom);box-shadow:inset 0 3px 0 var(--nk-pom2);border-right:3px solid #fff}
+body.ui-nk #xpbar.karty{background:var(--nk-zol);box-shadow:inset 0 3px 0 #fff3b0}
+
+/* lewy róg: twarz postaci → poziom → ranga z paskiem */
+.hud-pc #hudTwarz,.hud-pc #seria{zoom:var(--hs,1)}
+#hudTwarz,#seria{display:none}
+body.ui-nk #hudTwarz{display:block;position:absolute;left:10px;top:18px;width:36px;height:36px;box-sizing:border-box;
+  border:3px solid var(--nk-k);border-radius:50%;background:#bfe88a center 8%/185% auto no-repeat;image-rendering:pixelated;box-shadow:var(--nk-c)}
+body.ui-nk #lvl{top:18px;left:54px;width:36px;height:36px;box-sizing:border-box;padding:0;display:flex;flex-direction:column;
+  align-items:center;justify-content:center;line-height:.8;letter-spacing:0;color:#fff;text-shadow:var(--nk-ob);
+  background:var(--nk-pom);border:3px solid var(--nk-k);border-radius:9px;box-shadow:var(--nk-c);transform:rotate(-6deg)}
+body.ui-nk #lvl small{font-size:9px}
+body.ui-nk #lvl b{font-weight:400;font-size:21px}
+body.ui-nk #ranga{top:19px;left:100px;min-width:88px;box-sizing:border-box;padding:1px 9px 10px;font-size:13px;line-height:14px;white-space:nowrap;
+  color:var(--nk-zol);text-shadow:none;background:var(--nk-ziel);border:3px solid var(--nk-k);border-radius:9px;box-shadow:var(--nk-c);transform:rotate(1.5deg)}
+body.ui-nk #ranga img{display:none}
+body.ui-nk #rangawrap{top:39px;left:112px;width:64px;height:5px;overflow:hidden;background:var(--nk-ziel2);border-radius:3px;box-shadow:none;transform:rotate(1.5deg)}
+body.ui-nk #rangabar{background:var(--nk-zol)}
+body.ui-nk #awansInfo{top:62px;padding:1px 9px 2px;color:var(--nk-k);text-shadow:none;background:var(--nk-krem);
+  border:3px solid var(--nk-k);border-radius:10px;box-shadow:var(--nk-c)}
+
+/* środek: zegar na białej naklejce, serca z białym obrysem (jeden filtr na cały rząd, nie na każde serce) */
+body.ui-nk #timer{top:15px;padding:0 12px 1px;font-size:21px;line-height:23px;letter-spacing:1px;color:var(--nk-k);text-shadow:none;
+  background:#fff;border:3px solid var(--nk-k);border-radius:14px;box-shadow:3px 5px 0 rgba(0,0,0,.38);transform:translateX(-50%) rotate(2deg)}
+body.ui-nk #timer.don{color:var(--nk-czer)}
+body.ui-nk #hearts{top:49px;text-shadow:none;
+  filter:drop-shadow(2px 0 0 #fff) drop-shadow(-2px 0 0 #fff) drop-shadow(0 2px 0 #fff) drop-shadow(0 -2px 0 #fff) drop-shadow(2px 3px 0 rgba(0,0,0,.35))}
+body.ui-nk #hearts img{filter:none}
+body.ui-nk #hearts>img{margin:0 4px 3px 0}                           /* krok serca liczy main.js (krokSerca: +4 w naklejkach) */
+
+/* prawy róg: pokonani, monety, seria */
+body.ui-nk #kills,body.ui-nk #coins{right:12px;height:24px;box-sizing:border-box;padding:0 10px 0 7px;display:flex;align-items:center;gap:4px;
+  font-size:16px;line-height:1;white-space:nowrap;color:var(--nk-k);text-shadow:none;border:3px solid var(--nk-k);border-radius:13px;box-shadow:var(--nk-c)}
+body.ui-nk #kills{top:17px;background:var(--nk-krem);transform:rotate(2deg)}
+body.ui-nk #coins{top:49px;background:var(--nk-zol);transform:rotate(-2deg)}
+body.ui-nk #seria{position:absolute;right:12px;top:81px;height:22px;box-sizing:border-box;padding:0 9px 1px;font-size:15px;line-height:17px;white-space:nowrap;
+  color:#fff;text-shadow:var(--nk-ob);background:var(--nk-czer);border:3px solid var(--nk-k);border-radius:12px;box-shadow:var(--nk-c);transform:rotate(-3deg)}
+body.ui-nk #seria.on{display:block}
+
+/* komunikat (buff, ranga, nowa postać): biała naklejka zamiast tabliczki na sznurku */
+body.ui-nk #buff{padding:1px 12px 2px;color:var(--nk-k);text-shadow:none;background:#fff;border:3px solid var(--nk-k);border-radius:12px;
+  box-shadow:3px 5px 0 rgba(0,0,0,.38)}
+body.ui-nk #buff::before,body.ui-nk #buff::after{content:none}
+
+/* pasek bossa: nazwa na przekrzywionej naklejce, pod nią biały pasek z wypełnieniem */
+body.ui-nk #bossHp{gap:0}
+body.ui-nk #bossHp .bn{position:relative;z-index:1;margin-bottom:-6px;padding:0 10px 1px;font-size:14px;letter-spacing:1px;color:#fff;text-shadow:var(--nk-ob);
+  background:var(--nk-czer);border:3px solid var(--nk-k);border-radius:9px;box-shadow:var(--nk-c);transform:rotate(-1.5deg)}
+body.ui-nk #bossHp.kapral .bn{color:#fff;background:var(--nk-fiol)}
+body.ui-nk #bossHp .bw{height:17px;box-sizing:border-box;overflow:hidden;background:#fff;border:3px solid var(--nk-k);border-radius:9px;box-shadow:3px 5px 0 rgba(0,0,0,.38)}
+body.ui-nk #bossHp .bf{background:var(--nk-czer);box-shadow:inset 0 4px 0 #ff8a80}
+body.ui-nk #bossHp.kapral .bf{background:#a56bff;box-shadow:inset 0 4px 0 #c9a3ff}
+body.ui-nk #bossHp .bl{margin-top:6px;font-size:12px;color:#fff;text-shadow:var(--nk-ob)}
+
+/* sloty broni i składników: kremowe naklejki, poziom w pomarańczowym kółku, pusty slot = przerywany obrys */
+body.ui-nk #wpns{gap:10px;bottom:50px}
+body.ui-nk #skl{gap:9px}
+body.ui-nk #wpns .wp,body.ui-nk #skl .wp{background:var(--nk-krem);border:3px solid var(--nk-k);border-radius:9px;box-shadow:var(--nk-c)}
+body.ui-nk #skl .wp{border-width:2px;border-radius:7px}
+body.ui-nk #wpns .wp:nth-child(odd){transform:rotate(-3deg)}
+body.ui-nk #wpns .wp:nth-child(even){transform:rotate(2deg)}
+body.ui-nk #wpns .wp img,body.ui-nk #skl .wp img{filter:none}
+body.ui-nk #wpns .wp b,body.ui-nk #skl .wp b{right:-9px;bottom:-8px;min-width:19px;height:19px;box-sizing:border-box;padding:0 3px;font-size:13px;line-height:14px;
+  font-weight:400;color:#fff;text-shadow:var(--nk-ob);background:var(--nk-pom);border:2px solid var(--nk-k);border-radius:10px;box-shadow:none}
+body.ui-nk #skl .wp b{right:-8px;bottom:-7px;min-width:16px;height:16px;font-size:11px;line-height:11px}
+body.ui-nk #wpns .wp.empty,body.ui-nk #skl .wp.empty{opacity:1;filter:none;color:transparent;background:rgba(255,255,255,.34);border-style:dashed;box-shadow:none}
+body.ui-nk #wpns .wp.evo{background:var(--nk-zol);box-shadow:var(--nk-c)}
+body.ui-nk #wpns .wp.gotowy{animation:nkGotowy .5s steps(2) infinite}
+@keyframes nkGotowy{50%{background:var(--nk-zol)}}
+@media (prefers-reduced-motion:reduce){body.ui-nk #wpns .wp.gotowy{animation:none;background:var(--nk-zol)}}
+@media (max-height:520px){ body.ui-nk #wpns{bottom:46px} }
+
+/* przyciski w biegu: pauza / pełny ekran = kremowe naklejki, SKOK = pomarańczowe koło, akcje = krem z kolorowym napisem */
+body.ui-nk #pauseBtn,body.ui-nk #fsBtn{background:var(--nk-krem);color:var(--nk-k);border-radius:9px;box-shadow:var(--nk-cb)}
+body.ui-nk #pauseBtn img{filter:none}
+body.ui-nk .fsIco{box-shadow:inset 0 0 0 3px var(--nk-k)}
+body.ui-nk #fsBtn.on .fsIco{box-shadow:inset 0 0 0 3px var(--nk-pom)}
+body.ui-nk #jbtn{background:var(--nk-pom);color:#fff;text-shadow:var(--nk-ob);border-radius:50%;
+  box-shadow:inset 0 5px 0 var(--nk-pom2),0 0 0 3px var(--nk-k),0 0 0 6px #fff,4px 7px 0 6px rgba(0,0,0,.38)}
+body.ui-nk #karabinBtn,body.ui-nk #stawBtn,body.ui-nk #smrodBtn{background:var(--nk-krem);color:var(--nk-k);text-shadow:none;border-radius:16px;
+  box-shadow:var(--nk-cb);animation-name:nkPuls}
+body.wej-dotyk.ui-nk #karabinBtn,body.wej-dotyk.ui-nk #stawBtn,body.wej-dotyk.ui-nk #smrodBtn{border-radius:50%}
+body.ui-nk #pauseBtn:active,body.ui-nk #fsBtn:active,body.ui-nk #karabinBtn:active,body.ui-nk #stawBtn:active,body.ui-nk #smrodBtn:active{background:var(--nk-krem);filter:brightness(.9)}
+body.ui-nk #jbtn:active{background:var(--nk-pom);filter:brightness(.9)}
+@keyframes nkPuls{0%,100%{box-shadow:var(--nk-cb)}50%{box-shadow:0 0 0 3px var(--nk-k),0 0 0 6px var(--nk-zol),3px 6px 0 6px rgba(0,0,0,.38)}}
+body.ui-nk #stawBtn .pas,body.ui-nk #smrodBtn .pas{background:var(--nk-k);border-radius:3px;overflow:hidden}
+body.ui-nk #stick{border-radius:50%;background:rgba(255,255,255,.22);box-shadow:0 0 0 3px rgba(255,255,255,.85),0 0 0 6px rgba(27,27,34,.5)}
+body.ui-nk #knob{border-radius:50%;background:#fff;box-shadow:0 0 0 3px var(--nk-k),3px 4px 0 3px rgba(0,0,0,.35)}
+
+/* ═════════════════════════ WSPÓLNE KOMPONENTY (menu, pauza, karty, koniec biegu) ═════════════════════════ */
+body.ui-nk .gwozdzie::before,body.ui-nk .bigbtn::before,body.ui-nk .tile::before,body.ui-nk .card::before{content:none}
+body.ui-nk .ov h2{color:#fff;text-shadow:var(--nk-ob2)}
+/* duży przycisk (GRAJ, WRACAM, JESZCZE RAZ, ZABIERAM!) */
+body.ui-nk .bigbtn{color:#fff;text-shadow:var(--nk-ob2);background:var(--nk-pom);border-radius:16px;
+  box-shadow:inset 0 5px 0 var(--nk-pom2),0 0 0 3px var(--nk-k),0 0 0 6px #fff,5px 8px 0 6px rgba(0,0,0,.4)}
+body.ui-nk .bigbtn:hover{background:#ff9a3d}
+body.ui-nk .bigbtn:active{transform:translateY(3px);box-shadow:inset 0 5px 0 var(--nk-pom2),0 0 0 3px var(--nk-k),0 0 0 6px #fff,2px 4px 0 6px rgba(0,0,0,.4)}
+/* mały przycisk */
+body.ui-nk .btn2{color:#fff;text-shadow:var(--nk-ob);background:var(--nk-ziel);border-radius:12px;box-shadow:var(--nk-cb)}
+body.ui-nk .btn2:hover{color:#fff;filter:brightness(1.12)}
+body.ui-nk .btn2:active{transform:translateY(2px);box-shadow:0 0 0 3px var(--nk-k),0 0 0 5px #fff,1px 3px 0 5px rgba(0,0,0,.38)}
+body.ui-nk .btn2.sel,body.ui-nk #pauseTabs .ptab.sel{color:var(--nk-k);text-shadow:none;background:var(--nk-zol);box-shadow:var(--nk-cb)}
+
+/* karty awansu / wymiennika: kolor naklejki = rzadkość (krem zwykła, błękit rzadka, lila epicka, żółta złota) */
+body.ui-nk .card{color:var(--nk-k);background:var(--nk-krem);border:3px solid var(--nk-k);border-radius:14px;padding:14px 11px 13px;
+  box-shadow:0 0 0 3px #fff,5px 8px 0 3px rgba(0,0,0,.4)}
+body.ui-nk .card:nth-child(3n+1){transform:rotate(-2deg)}
+body.ui-nk .card:nth-child(3n){transform:rotate(2deg)}
+body.ui-nk .card:hover{transform:translateY(-5px);filter:brightness(1.04)}
+body.ui-nk .card .ico{filter:none}
+body.ui-nk .card .nm{color:var(--nk-k);text-shadow:none;font-weight:400}
+body.ui-nk .card .ds{color:#3a3a44;opacity:1}
+body.ui-nk .card.nieb{background:#d6ecff;box-shadow:0 0 0 3px #3d8fe8,0 0 0 6px #fff,5px 8px 0 6px rgba(0,0,0,.4)}
+body.ui-nk .card.nieb .nm{color:#1c5fb0}
+body.ui-nk .card.fiol{background:#ecdcff;box-shadow:0 0 0 3px var(--nk-fiol),0 0 0 6px #fff,5px 8px 0 6px rgba(0,0,0,.4)}
+body.ui-nk .card.fiol .nm{color:#5e28b0}
+body.ui-nk .card.fiol::after{border-radius:11px}
+body.ui-nk .card.gold{background:#fff0a8;box-shadow:0 0 0 3px var(--nk-pom),0 0 0 6px #fff,5px 8px 0 6px rgba(0,0,0,.4)}
+body.ui-nk .card.gold .nm{color:#a85400}
+body.ui-nk .card .rzEt{top:-12px;border:2px solid var(--nk-k);border-radius:9px;box-shadow:none;text-shadow:var(--nk-ob)}
+body.ui-nk .card .podsun{border:2px solid var(--nk-k);border-radius:8px;box-shadow:none;background:var(--nk-zol);color:var(--nk-k)}
+body.ui-nk #cardsSub{color:var(--nk-zol);text-shadow:var(--nk-ob)}
+body.ui-nk .card .wykDs{color:#c2302a}
+
+/* tablice w biegu (pauza, koniec): ciemnozielona naklejka — kredowe i złote napisy zostają czytelne */
+body.ui-nk #pauseStats,body.ui-nk #overStats{background:var(--nk-ziel2);text-shadow:none;border-radius:14px;
+  box-shadow:0 0 0 3px var(--nk-k),0 0 0 6px #fff,5px 8px 0 6px rgba(0,0,0,.4)}
+body.ui-nk #pauseStats b,body.ui-nk #overStats b{color:var(--nk-zol)}
+body.ui-nk #cardsBtns{gap:18px;margin-top:24px}
+body.ui-nk #pauseBtns{gap:18px;margin-top:16px}
+body.ui-nk #pauseTabs{gap:13px}
+body.ui-nk #pauseTop{margin-bottom:12px}
+
+/* ═════════════════════════ MENU GŁÓWNE ═════════════════════════
+   Tło: malowana plansza „Osiedle Nonny" (assets/ui/menu-osiedle.jpg = plansza1 komiksu rozmyta raz w pliku, żeby telefon
+   nie liczył rozmycia co klatkę). Drewniana ściana, markiza i lada znikają — elementy są naklejkami na obrazie.
+   Jednostka `--p` (skala menu) zostaje, więc układ i rozmiary są te same co przed zmianą. */
+body.ui-nk #warzywniak{
+  --nk-cp:0 0 0 calc(var(--p)*3) var(--nk-k),0 0 0 calc(var(--p)*5) #fff,calc(var(--p)*3) calc(var(--p)*6) 0 calc(var(--p)*5) rgba(0,0,0,.38);
+  --nk-cp6:0 0 0 calc(var(--p)*3) var(--nk-k),0 0 0 calc(var(--p)*6) #fff,calc(var(--p)*5) calc(var(--p)*8) 0 calc(var(--p)*6) rgba(0,0,0,.36);
+  background:#8fb85a url(assets/ui/menu-osiedle.jpg) center/cover no-repeat;image-rendering:auto}
+body.ui-nk #warzywniak::before{background:linear-gradient(180deg,rgba(255,244,214,.10) 40%,rgba(30,20,10,.5) 100%)}
+body.ui-nk #warzywniak .wMarkiza{display:none}
+body.ui-nk #warzywniak #lada{background:none;box-shadow:none}
+body.ui-nk #warzywniak #logo{filter:drop-shadow(0 calc(var(--p)*3) 0 rgba(0,0,0,.35))}
+/* postać = wycięta naklejka (biały obrys dookoła sylwetki) */
+body.ui-nk #warzywniak #heroPortret{filter:drop-shadow(3px 0 0 #fff) drop-shadow(-3px 0 0 #fff) drop-shadow(0 3px 0 #fff) drop-shadow(0 -3px 0 #fff) drop-shadow(4px 7px 0 rgba(0,0,0,.35))}
+/* prawy górny róg */
+body.ui-nk #warzywniak #wMonety{color:var(--nk-k);background:var(--nk-zol);border-radius:calc(var(--p)*16);box-shadow:var(--nk-cp)}
+body.ui-nk #warzywniak #wZebatka i{background:var(--nk-krem);border-radius:calc(var(--p)*9);box-shadow:var(--nk-cp)}
+body.ui-nk #warzywniak #wZebatka.sel i{background:var(--nk-zol)}
+/* statystyki postaci */
+body.ui-nk #warzywniak #heroStat{background:var(--nk-ziel);border-radius:calc(var(--p)*11);box-shadow:var(--nk-cp);transform:rotate(2deg)}
+body.ui-nk #warzywniak #heroStat .hs span{color:#fff}
+body.ui-nk #warzywniak #heroStat .hs b{color:var(--nk-zol)}
+/* tablica „DZIŚ U NONNY" = kremowa ulotka */
+body.ui-nk #warzywniak #tablica{color:var(--nk-k);background:var(--nk-krem);border-color:var(--nk-krem);border-radius:calc(var(--p)*14);box-shadow:var(--nk-cp6)}   /* bez przekrzywienia: obrócony prostokąt nachodził w menuAudyt na róg z monetami */
+body.ui-nk #tablica .tNag{color:#d2451e}
+body.ui-nk #tablica .tNag small{color:#7a6a4a}
+body.ui-nk #tablica .tDanie{border-bottom-color:rgba(27,27,34,.18)}
+body.ui-nk #tablica .tDanie img{filter:none}
+body.ui-nk #tablica .tDanie b{color:var(--nk-k)}
+body.ui-nk #tablica .tDanie span{color:#5a5a66;opacity:1}
+body.ui-nk #tablica .tDanie .tWkr{color:#5a5a66;background:#fff;border-radius:calc(var(--p)*8);box-shadow:0 0 0 calc(var(--p)*2) rgba(27,27,34,.35)}
+body.ui-nk #tablica .tRek>div{background:#fff;border-radius:calc(var(--p)*9);box-shadow:0 0 0 calc(var(--p)*2) var(--nk-k)}
+body.ui-nk #tablica .tRek span{color:#5a5a66}
+body.ui-nk #tablica .tRek b{color:#d2451e}
+body.ui-nk #tablica .tCel{color:#fff;background:var(--nk-ziel);border-radius:calc(var(--p)*11);box-shadow:0 0 0 calc(var(--p)*3) var(--nk-k);transform:none}
+body.ui-nk #tablica .tCel::before{content:none}
+body.ui-nk #tablica .tCel .k{color:var(--nk-zol)}
+body.ui-nk #tablica .tCel .k em{color:#c8f0a0}
+body.ui-nk #tablica .tCel .t{color:#fff}
+body.ui-nk #tablica .tCel .t b{color:var(--nk-zol)}
+body.ui-nk #warzywniak .wPasek{overflow:hidden;background:var(--nk-ziel2);border-radius:calc(var(--p)*4);box-shadow:none}
+body.ui-nk #warzywniak .wPasek i{background:var(--nk-zol)}
+/* liścik Nonny (pierwsza sesja) i zapowiedź: białe karteczki-naklejki */
+body.ui-nk #warzywniak #tablica.tLisc,body.ui-nk #warzywniak #wZapowiedz{color:var(--nk-k);background:#fff;border-color:#fff;border-radius:calc(var(--p)*12);box-shadow:var(--nk-cp6)}
+body.ui-nk #warzywniak .tPod{color:#d2451e}
+/* wybór mapy i postaci */
+body.ui-nk #warzywniak #heroMapa{background:var(--nk-ziel);border-radius:calc(var(--p)*18);box-shadow:var(--nk-cp);transform:rotate(1deg)}
+body.ui-nk #heroMapa .mNm .k{color:#c8f0a0}
+body.ui-nk #heroMapa .mNm b{color:#fff}
+body.ui-nk #warzywniak .wStrz{color:#fff;text-shadow:var(--nk-ob2)}
+body.ui-nk #warzywniak .wStrz:hover{color:var(--nk-zol)}
+body.ui-nk #warzywniak #wSzyldNm{background:#fff;border-radius:calc(var(--p)*10);box-shadow:var(--nk-cp);transform:rotate(-1.5deg)}
+body.ui-nk #warzywniak #heroNm{color:var(--nk-k)}
+body.ui-nk #warzywniak #heroDs{color:#5a5a66}
+/* zakładki (Postacie, Sklep, Książka, Akta) */
+body.ui-nk #warzywniak #tabs{gap:calc(var(--p)*15)}
+body.ui-nk #warzywniak #tabs .tab.skr{color:var(--nk-k);text-shadow:none;background:var(--nk-krem);border-radius:calc(var(--p)*11);box-shadow:var(--nk-cp)}
+body.ui-nk #warzywniak #tabs .tab.skr:nth-child(odd){transform:rotate(-3deg)}
+body.ui-nk #warzywniak #tabs .tab.skr:nth-child(even){transform:rotate(2.5deg)}
+body.ui-nk #warzywniak #tabs .tab.skr img{filter:none}
+body.ui-nk #warzywniak #tabs .tab.skr:hover{filter:none;background:#fff}
+body.ui-nk #warzywniak #tabs .tab.skr.sel{color:var(--nk-k);background:var(--nk-zol)}
+body.ui-nk #warzywniak .wKropka{border-radius:50%;background:var(--nk-czer);box-shadow:0 0 0 calc(var(--p)*2) var(--nk-k),0 0 0 calc(var(--p)*3.5) #fff}
+/* GRAJ */
+body.ui-nk #warzywniak #btnStart{border-radius:calc(var(--p)*16);transform:rotate(-2deg);
+  box-shadow:inset 0 calc(var(--p)*5) 0 var(--nk-pom2),0 0 0 calc(var(--p)*3) var(--nk-k),0 0 0 calc(var(--p)*6) #fff,calc(var(--p)*5) calc(var(--p)*8) 0 calc(var(--p)*6) rgba(0,0,0,.4)}
+body.ui-nk #warzywniak #btnStart:active{transform:rotate(-2deg) translateY(calc(var(--p)*3))}
+body.ui-nk #warzywniak #btnStart.gp-sel{transform:rotate(-2deg);outline-color:#fff}
+/* panele (Sklep, Postacie, Akta, Ustawienia…): ciemnozielona tablica w białym obrysie — wnętrza paneli na razie bez zmian */
+body.ui-nk #warzywniak #panele{background-image:none;background-color:var(--nk-ziel2);border-color:var(--nk-ziel);border-radius:calc(var(--p)*16);
+  box-shadow:0 0 0 calc(var(--p)*3) var(--nk-k),0 0 0 calc(var(--p)*6) #fff,calc(var(--p)*5) calc(var(--p)*8) 0 calc(var(--p)*6) rgba(0,0,0,.4)}
+
+/* ═════════════════════════ PANELE MENU (Sklep, Postacie, Akta, Książka, Zeszyt, Ustawienia) ═════════════════════════
+   Panel zostaje ciemnozieloną tablicą (kredowe nagłówki i opisy są na niej czytelne bez przemalowywania każdego tekstu),
+   a wszystko, co się klika albo kupuje, jest kremową naklejką z ciemnym tekstem. */
+body.ui-nk .tile{color:var(--nk-k);background:var(--nk-krem);border-radius:12px;box-shadow:var(--nk-cb)}
+body.ui-nk .tile:hover{transform:translateY(-3px);filter:none;background:#fff}
+body.ui-nk .tile.sel{background:#fff3b8;box-shadow:0 0 0 3px var(--nk-k),0 0 0 6px var(--nk-pom),3px 6px 0 6px rgba(0,0,0,.38)}
+body.ui-nk .tile.lock{opacity:1;color:#5a5a66;background:#d9d4c4}
+body.ui-nk .tile .ico{filter:none}
+body.ui-nk .tile .nm{margin:8px 0 5px;padding:0;font-weight:400;color:var(--nk-k);background:none;box-shadow:none}
+body.ui-nk .tile .ds{color:#4a4a55;opacity:1}
+body.ui-nk .tile .pr{font-weight:400;color:var(--nk-k);background:var(--nk-zol);border-radius:10px;box-shadow:0 0 0 2px var(--nk-k)}
+body.ui-nk .tile .pbar{overflow:hidden;background:#d8cfae;border-radius:5px;box-shadow:0 0 0 2px var(--nk-k)}
+body.ui-nk .tile .pbar i{background:var(--nk-ziel)}
+body.ui-nk .tile .bs{color:#1c5fb0;opacity:1}
+body.ui-nk .tile.bst .lore{color:#6a6a75;opacity:1}
+body.ui-nk .tile.bst:hover{transform:none;background:var(--nk-krem)}
+body.ui-nk .tile .regula{color:#b4530a;font-weight:400}
+body.ui-nk #warzywniak .grid{gap:18px}
+/* Akta: składniki i statystyki */
+body.ui-nk #warzywniak #aktaSkl{gap:14px}
+body.ui-nk #warzywniak #aktaSkl .aSkl{color:var(--nk-k);background:var(--nk-krem);border-radius:10px;box-shadow:var(--nk-cb)}
+body.ui-nk #warzywniak #aktaSkl .aSkl.zamk{opacity:1;color:#5a5a66;background:#d9d4c4}
+body.ui-nk #statsList{gap:14px}
+body.ui-nk .stat{color:var(--nk-k);background:var(--nk-krem);background-image:none;border-radius:10px;box-shadow:var(--nk-cb)}
+body.ui-nk .stat .v{color:#c2410c;text-shadow:none}
+body.ui-nk .stat .k{color:#4a4a55;opacity:1}
+/* Książka (menu i pauza): kafle dań = kremowe naklejki, nieodkryte szare */
+body.ui-nk #menuKsiazka .kafle,body.ui-nk .ksiazka .kafle{gap:13px}
+body.ui-nk #menuKsiazka .kafel,body.ui-nk #pauseStats .kafel{filter:none;background:#d9d4c4;text-shadow:none}
+body.ui-nk #menuKsiazka .kafel i,body.ui-nk #pauseStats .kafel i{color:#5a5a66}
+body.ui-nk #menuKsiazka .kafel.odk,body.ui-nk #pauseStats .kafel.odk{filter:none;background:var(--nk-krem);box-shadow:0 0 0 3px var(--nk-k),0 0 0 6px var(--nk-zol),3px 6px 0 6px rgba(0,0,0,.38)}
+body.ui-nk #menuKsiazka .kafel.wkrotce,body.ui-nk #pauseStats .kafel.wkrotce{filter:none;background:#b9b5a8}
+/* Ustawienia: wiersz = jasnozielony pasek, suwak = biała szyna z pomarańczowym kółkiem */
+body.ui-nk .snd{background:var(--nk-ziel);background-image:none;border-radius:12px;box-shadow:0 0 0 3px var(--nk-k)}
+body.ui-nk .snd label{color:#fff;text-shadow:none;font-weight:400}
+body.ui-nk .snd b{color:var(--nk-zol);text-shadow:none;font-weight:400}
+body.ui-nk #ctrlBox .snd.czeka{background:var(--nk-pom)}
+body.ui-nk #ctrlBox .snd.czeka label{color:#fff}
+body.ui-nk #warzywniak .snd input[type=range]::-webkit-slider-runnable-track{height:12px;background:#fff;border-radius:7px;box-shadow:0 0 0 3px var(--nk-k)}
+body.ui-nk #warzywniak .snd input[type=range]::-moz-range-track{height:12px;background:#fff;border-radius:7px;box-shadow:0 0 0 3px var(--nk-k)}
+body.ui-nk .snd input[type=range]::-webkit-slider-thumb{width:24px;height:24px;margin-top:-6px;background:var(--nk-pom);border:3px solid var(--nk-k);border-radius:50%;box-shadow:0 0 0 2px #fff}
+body.ui-nk .snd input[type=range]::-moz-range-thumb{width:18px;height:18px;background:var(--nk-pom);border:3px solid var(--nk-k);border-radius:50%;box-shadow:0 0 0 2px #fff}
+body.ui-nk #btnMute{gap:8px}
+/* pole kodu i karteczka Nonny */
+body.ui-nk #kodInput{color:var(--nk-k);background:#fff;border-radius:12px;box-shadow:0 0 0 3px var(--nk-k),0 0 0 5px #fff}
+body.ui-nk #kodInput::placeholder{color:#9a9aa6}
+body.ui-nk #kodInput:focus{box-shadow:0 0 0 3px var(--nk-k),0 0 0 6px var(--nk-zol)}
+body.ui-nk #warzywniak .nonnaTab{color:var(--nk-k);background:var(--nk-krem);border-radius:14px;box-shadow:var(--nk-cb)}
+/* skórki postaci */
+body.ui-nk #warzywniak #postSkorka .pbar{overflow:hidden;background:var(--nk-ziel2);border-radius:5px;box-shadow:0 0 0 2px var(--nk-k)}
+body.ui-nk #warzywniak #postSkorka .pbar i{background:var(--nk-zol)}
+/* Mapa osiedla: szyldy map i dymek jako naklejki (sama mapa bez zmian) */
+body.ui-nk #mapGrid .mWezel .mSz{color:var(--nk-k);background:var(--nk-krem);border-radius:calc(var(--p)*9);
+  box-shadow:0 0 0 calc(var(--p)*2) var(--nk-k),0 0 0 calc(var(--p)*4) #fff,calc(var(--p)*2) calc(var(--p)*4) 0 calc(var(--p)*4) rgba(0,0,0,.35)}
+body.ui-nk #mapGrid .mWezel.sel .mSz{color:var(--nk-k);background:var(--nk-zol);
+  box-shadow:0 0 0 calc(var(--p)*3) var(--nk-k),0 0 0 calc(var(--p)*5) #fff,calc(var(--p)*2) calc(var(--p)*4) 0 calc(var(--p)*5) rgba(0,0,0,.35)}
+body.ui-nk #mapGrid .mWezel.zamk .mSz{color:#4a4a55;background:#c9c5b8}
+body.ui-nk #mapGrid .mDymek{color:var(--nk-k);background:#fff;border-radius:calc(var(--p)*10);
+  box-shadow:0 0 0 calc(var(--p)*2) var(--nk-k),calc(var(--p)*2) calc(var(--p)*4) 0 calc(var(--p)*2) rgba(0,0,0,.35)}
+body.ui-nk #mapGrid .mPin .gl2{background:#fff;border-radius:50%}
+body.ui-nk #mapGrid .mInfo{background:var(--nk-ziel);border:0;border-radius:calc(var(--p)*12);
+  box-shadow:0 0 0 calc(var(--p)*3) var(--nk-k),0 0 0 calc(var(--p)*5) #fff,calc(var(--p)*3) calc(var(--p)*6) 0 calc(var(--p)*5) rgba(0,0,0,.38)}
+body.ui-nk #mapGrid .mInfo b{color:var(--nk-zol)}
+body.ui-nk #mapGrid .mInfo span{color:#fff}

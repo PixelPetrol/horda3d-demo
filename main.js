@@ -12,10 +12,11 @@ import * as TO from './lib/teren-osiedle.js?v=2';  // mapa „Osiedle": układ k
 // MODELE OSIEDLA — JEDNO MIEJSCE PRZEŁĄCZENIA. Dziś zaślepki (proste bryły); gdy dojdzie docelowy moduł
 // (ten sam kontrakt), zamień ścieżkę na './lib/osiedle-rekwizyty.js'. Reszta kodu woła tylko `OSR.*`.
 import * as OSR from './lib/osiedle-rekwizyty.js?v=2';   // 30.09: prawdziwe modele (zaślepki: lib/osiedle-zaslepki.js)
-import * as MS from './lib/modele-skrzynie.js?v=1';     // 30.09: skrzynie i kapliczki 3D (sekcja „SKRZYNIE I KAPLICZKI 3D" niżej)
+import * as MS from './lib/modele-skrzynie.js?v=7';     // 30.09: skrzynie i kapliczki 3D (sekcja „SKRZYNIE I KAPLICZKI 3D" niżej)
 import { Czasza, ustawPrzechyl } from './lib/czasza.js?v=2';   // 01.10: czasza 3D do szybowania (sekcja „CZASZA 3D" w INFO-PROJEKT.md)
 import { stworzCzekotubke } from './lib/czekotubka.js?v=3';  // 01.10: Czekotubka — jedyna postać 3D, bonusowa (sekcja „CZEKOTUBKA" w INFO-PROJEKT.md)
 // 06.10: SKÓRKI 3D (Razoretta 3D) — model z Meshy z własnym szkieletem; GLB wczytywany w tle (sekcja „SKÓRKI (RAZORETTA 3D)")
+import { wczytajKarabinGLB } from './lib/karabin-glb.js?v=1';   // 28.11: bogaty karabin z Blendera (GLB → części w formacie materiału skrzyń)
 import { GLTFLoader } from './lib/GLTFLoader.js';      // ten sam specyfikator co w lib/modele-natura.js = jeden moduł
 import { wczytajPostacMeshy, stworzPostacMeshy, KONFIGI as KONFIGI_MESHY } from './lib/postac-meshy.js?v=1';
 import * as ML from './lib/modele-laki.js?v=2';         // 30.09: stosy skrzyń, podesty, schody na Łąkach/Wąwozach (sekcja „ŁĄKI — MODELE 3D")
@@ -599,9 +600,55 @@ function setSky(key) {
 // 01.10 IKONY v3: rozmiary ikon w kafelkach HUD i nadpisaniach CSS (`--i3-N`, `--i3f-N`, `--i3kN`) w całych pikselach
 // urządzenia — przeliczane przy starcie i przy każdej zmianie rozmiaru (zmiana dpr: zoom, inny monitor też ją wywołuje)
 ik3Zmienne();
+// 28.11 PRÓBKA „HUD NA PC" (do oceny właściciela, domyślnie WYŁĄCZONA): HUD biegu i okna biegu (karty, skrzynia, wymiennik,
+// pauza) mają rozmiary telefonu (poziom 14 px, serca 20 px, karta 164 px) także w oknie 1280×720 i 1920×1080. Parametr
+// `?hud=1.4` powiększa je tą liczbą (1–2), `?hud=auto` dobiera sam (720 px wysokości → 1,4; 1080 → 2). Bez parametru skala 1,
+// czyli nic się nie zmienia. Tylko mysz + okno ≥ 1024×560 (ten sam próg co `w-pcx` w menu) — telefon i tablet bez zmian.
+// CSS: blok „PRÓBKA HUD NA PC" na końcu ui-hud.css (`zoom` na elementach HUD-u, `--hs` = HUD, `--ho` = okna).
+// ═══ WYGLĄD „NAKLEJKI" (28.11.2026, wybór właściciela z makiet: dokumenty/menu-makiety/warianty-2026-11) ═══
+// Klasa `ui-nk` na body włącza arkusz ui-naklejki.css; `?ui=stare` = dawny wygląd (drewno i kreda) do porównań.
+// W naklejkach HUD na PC rośnie sam (jak `?hud=auto`), bo właściciel chciał obu naraz; `?hud=1` to wyłącza.
+const NK = !/[?&]ui=stare/.test(location.search);
+document.body.classList.toggle('ui-nk', NK);
+if (NK) document.getElementById('hud').insertAdjacentHTML('beforeend', '<div id="hudTwarz"></div><div id="seria"></div>');
+function ustawPoziom(n) {
+  const el = document.getElementById('lvl');
+  if (NK) el.innerHTML = `<small>${T('POZ.', 'LVL')}</small><b>${n}</b>`; else el.textContent = T('POZIOM ', 'LEVEL ') + n;
+}
+// twarz postaci przy poziomie: klatka idle ze sprite'a (jak kafelki w Postaciach), dla postaci 3D render z modelu
+function nkTwarz() {
+  if (!NK) return;
+  let src = '';
+  try { src = portret(CHARS[charKey].char, 64) || renderPortret(charKey) || ''; } catch (e) { src = ''; }
+  document.getElementById('hudTwarz').style.backgroundImage = src ? `url("${src}")` : 'none';
+}
+// naklejka SERIA: widać ją od 5 pokonanych z rzędu (okno 1,3 s jak `G.streak`), gaśnie razem z serią
+function nkSeria() {
+  if (!NK) return;
+  const el = document.getElementById('seria'), on = G.running && G.streak >= 5 && G.time - G.streakT < 1.3;
+  if (on) { const t = T('SERIA ×', 'STREAK ×') + G.streak; if (el.textContent !== t) el.textContent = t; }
+  if (el.classList.contains('on') !== on) el.classList.toggle('on', on);
+}
+function hudSkala() {
+  const m = location.search.match(/[?&]hud=(auto|[\d.]+)/);
+  const mysz = !matchMedia || matchMedia('(pointer: fine)').matches || !matchMedia('(pointer: coarse)').matches;
+  let s = 1;
+  const auto = m ? m[1] === 'auto' : NK;
+  if ((m || NK) && mysz && innerWidth >= 1024 && innerHeight >= 560) s = auto ? innerHeight / 720 * 1.4 : (+m[1] || 1);
+  s = Math.max(1, Math.min(2, s));
+  // okna nie mogą wyjść poza ekran: Książka w pauzie ma do 860 px szerokości, a pauza z przyciskami ~510 px wysokości
+  const okna = Math.max(1, Math.min(s, innerWidth / 900, innerHeight / 510));
+  const root = document.documentElement;
+  root.style.setProperty('--hs', s.toFixed(3));
+  root.style.setProperty('--ho', okna.toFixed(3));
+  root.classList.toggle('hud-pc', s > 1);
+}
+hudSkala();
 addEventListener('resize', () => {
   ik3Zmienne();
+  hudSkala();
   camera.aspect = innerWidth / innerHeight;
+  if (K3D) { K3D.kam.aspect = innerWidth / innerHeight; K3D.kam.updateProjectionMatrix(); }
   applyResolution();
   fitCamera();
   if (typeof przeliczWylot === 'function') przeliczWylot();   // wylot lufy zmienia miejsce z rozmiarem okna
@@ -656,6 +703,7 @@ function odswiezFsBtn() {
 // NIE ZAWSZE przychodzi (i bywa wcześniej niż nowe wymiary), więc przeliczamy sami.
 addEventListener('fullscreenchange', () => setTimeout(() => {
   camera.aspect = innerWidth / innerHeight;
+  if (K3D) { K3D.kam.aspect = innerWidth / innerHeight; K3D.kam.updateProjectionMatrix(); }
   applyResolution();
   fitCamera();
   if (typeof przeliczWylot === 'function') przeliczWylot();
@@ -6504,6 +6552,7 @@ function killEnemy(e, i) {
   // KILL + combo (kille w oknie 1.3 s nabijają serię)
   G.streak = (G.time - G.streakT < 1.3) ? G.streak + 1 : 1;
   G.streakT = G.time;
+  nkSeria();
   if (G.streak === 12 || G.streak === 30) toastBuff(T('SERIA x', 'STREAK x') + G.streak + '!');   // B8: seria już nie mnoży monet (plan §6.2)
   // ZGLOSZENIE WLASCICIELA: „ekran czasem sie za mocno trzesie". To bylo TU —
   // trzesienie odpalalo sie przy KAZDYM zabojstwie i rosło z seria do 0.5, a przy
@@ -8890,8 +8939,11 @@ const WEAPONS = {
       if (!alive.length) return;
       w.t = (3.6 - 0.25 * w.lvl) / fireMul();
       const e = P.evo.kaluza ? srodekTlumu(alive) : alive[Math.floor(Math.random() * alive.length)];
-      const m = new THREE.Mesh(unitGeo, bottleMat);
-      m.scale.set(0.7, 0.7, 1);
+      // 28.11 BUTELKA 3D (wybór właściciela z propozycji): model z lib/modele-skrzynie.js na `SK.mat`, koziołkuje w locie
+      // (obrót i tak ustawia pętla `G.lobs`). Jedna Mesh jak dotąd → strumień Math.random bota bez zmian.
+      const b3 = !!(SK && SK.mat);
+      const m = b3 ? new THREE.Mesh(MS.modelPropozycji(THREE, 'butelka').czesci[0].geo, SK.mat) : new THREE.Mesh(unitGeo, bottleMat);
+      if (b3) { m.scale.setScalar(1.15); m.castShadow = !DOTYK; } else m.scale.set(0.7, 0.7, 1);
       scene.add(m);
       G.lobs.push({ mesh: m, from: P.pos.clone(), to: e.pos.clone(), t: 0, dur: 0.7, lvl: w.lvl, kaluza: !!P.evo.kaluza });
     },
@@ -8928,14 +8980,17 @@ const WEAPONS = {
       w.t -= dt;
       if (w.t > 0) return;
       w.t = (2.8 - 0.2 * w.lvl) / fireMul();
-      const m = new THREE.Mesh(unitGeo, radioMat);
-      m.scale.set(0.9, 0.9, 1);
+      // 28.11 PIZZA 3D (wybór właściciela z propozycji): płaski krążek zastąpiony modelem; wiruje wokół własnej osi,
+      // pochylona ku kamerze (`obrocPizze`). Jedna Mesh jak dotąd → strumień Math.random bota bez zmian.
+      const p3 = !!(SK && SK.mat);
+      const m = p3 ? new THREE.Mesh(MS.modelPropozycji(THREE, 'pizza').czesci[0].geo, SK.mat) : new THREE.Mesh(unitGeo, radioMat);
+      if (p3) { m.scale.setScalar(PIZZA_3D_SKALA); m.castShadow = !DOTYK; } else m.scale.set(0.9, 0.9, 1);
       scene.add(m);
       const dist = (8 + 0.6 * w.lvl) * rangeM();
       const cel = P.evo.calamita ? najgestszyKierunek(dist) : null;
       const dir = cel ? new THREE.Vector3(cel.x, 0, cel.z) : new THREE.Vector3(Math.sin(playerBB.facing), 0, Math.cos(playerBB.facing));
       G.boomers.push({ mesh: m, dir, t: 0, dur: 1.6, dist, lvl: w.lvl, hit: new Map(), zr: 'bumerang',
-                       calamita: !!P.evo.calamita, faza: 'wylot', ft: 0 });
+                       calamita: !!P.evo.calamita, faza: 'wylot', ft: 0, k3: p3 });
     },
   },
   skarpeta: {
@@ -9450,8 +9505,8 @@ function lotCalamity(B, dt) {
     if (k >= 1) return true;
   }
   B.mesh.position.set(x, terrainH(x, z) + 1.0, z);
-  B.mesh.scale.set(skala, skala, 1);
-  B.mesh.rotation.set(0, camYaw, B.t * obr);
+  if (B.k3) { B.mesh.scale.setScalar(skala * PIZZA_3D_SKALA / 0.9); obrocPizze(B.mesh, B.t * obr); }
+  else { B.mesh.scale.set(skala, skala, 1); B.mesh.rotation.set(0, camYaw, B.t * obr); }
   if (B.faza !== 'zawis') for (let j = G.enemies.length - 1; j >= 0; j--) {   // w locie kosi jak zwykła pizza
     const e = G.enemies[j];
     if (e.dying) continue;
@@ -9658,11 +9713,14 @@ let sokoMat = null, sokoAsp = 0, paskoTlo = null, paskoFill = null;
 function dodajPasek(t, y) {
   if (!paskoTlo) {
     paskoTlo = new THREE.MeshBasicMaterial({ color: 0x1b1b22, transparent: true, opacity: 0.85, depthWrite: false });
-    paskoFill = new THREE.MeshBasicMaterial({ color: 0x8ad14f, depthWrite: false });
+    // 28.11: `transparent` + renderOrder 5 — nieprzezroczyste wypełnienie szło w przebiegu przed półprzezroczystym tłem
+    // i tło (0,85) je zakrywało: pasek był cały ciemny (widać na zrzucie z miksera 3D)
+    paskoFill = new THREE.MeshBasicMaterial({ color: 0x8ad14f, depthWrite: false, transparent: true });
   }
   t.pasTlo = new THREE.Mesh(unitGeo, paskoTlo);
   t.pasFill = new THREE.Mesh(unitGeo, paskoFill.clone());
   for (const m of [t.pasTlo, t.pasFill]) { m.renderOrder = 4; scene.add(m); }
+  t.pasFill.renderOrder = 5;
   t.pasY = y;
 }
 function updatePasek(t) {
@@ -9749,14 +9807,20 @@ function stawSokowirowke(lvl) {
   const y = supportY(P.pos.x, P.pos.z, P.y);      // staje tam, gdzie stoisz — też na regale
   // WYŻSZA OD WROGÓW (wróg ma ~1.5 j.): ma być widoczna w tłumie, bo to ona
   // przejmuje na siebie hordę i gracz musi wiedzieć, gdzie stoi.
-  const h = sokoAsp ? 2.4 : 2.1;                   // sprite miksera jest wyzszy niz zaslepka
-  const m = new THREE.Mesh(unitGeo, sokoMat);
-  m.scale.set(h * (sokoAsp || 0.8), h, 1);
+  // 28.11 MIKSER 3D (właściciel: „Wpinaj mikser" po poprawce twarzy): model `sokowirowka` z lib/modele-skrzynie.js na `SK.mat`
+  // zamiast sprite'a `assets/mikser.png` (sprite zostaje zapasem, gdy materiału jeszcze nie ma). Twarz jest na +Z modelu,
+  // więc co klatkę obracamy go o `camYaw` (kamera stoi po stronie +Z). `sokoMat` wyżej tworzymy jak dotąd — ta sama liczba
+  // obiektów three na postawienie = strumień Math.random bota bez zmian.
+  const k3 = !!(SK && SK.mat);
+  const h = k3 ? 2.06 * SOKO_3D_SKALA : (sokoAsp ? 2.4 : 2.1);   // sprite miksera jest wyzszy niz zaslepka
+  const m = k3 ? new THREE.Mesh(MS.modelPropozycji(THREE, 'sokowirowka').czesci[0].geo, SK.mat) : new THREE.Mesh(unitGeo, sokoMat);
+  if (k3) { m.scale.setScalar(0.01); m.rotation.order = 'YXZ'; m.rotation.set(SOKO_3D_ODCHYL, camYaw, 0); m.castShadow = !DOTYK; m.receiveShadow = true; }
+  else m.scale.set(h * (sokoAsp || 0.8), h, 1);
   m.position.set(P.pos.x, y, P.pos.z);
   scene.add(m);
   const hp = SOKO_HP(lvl);
   const t = { mesh: m, pos: new THREE.Vector3(P.pos.x, y, P.pos.z),
-              t: 0, zycie: SOKO_ZYCIE(lvl), cd: 0, lvl, hp, maxHp: hp, hitCd: 0 };
+              t: 0, zycie: SOKO_ZYCIE(lvl), cd: 0, lvl, hp, maxHp: hp, hitCd: 0, k3 };
   dodajPasek(t, y + h + 0.25);
   G.turrets.push(t);
   AUDIO.sfx('totem');
@@ -9787,26 +9851,130 @@ function initKrzak() {
     [3, 0, 2, 2, '#3f7a2e'],                                        // szypułka
   ]), transparent: true, alphaTest: 0.5, side: THREE.DoubleSide });
 }
+// 28.11 KRZAK 3D (życzenie właściciela: „krzak pomidorów ładny, szczegółowy, w 3D"): model z lib/modele-skrzynie.js
+// (`modelKrzaka`, `modelPomidora`) na wspólnym materiale skrzyń `SK.mat` — toon, obrys, cień chmur. Geometria jest JEDNA
+// (cache w module), każdy posadzony krzak to jedna Mesh — DOKŁADNIE tyle samo `new THREE.Mesh` co przy billboardzie,
+// więc strumień Math.random bota (UUID three) się nie przesuwa. Bez materiału (SK jeszcze nie ma) wraca stary billboard.
+// PIZZA 3D: pochylenie ku kamerze (0,85 rad — z kamery gry widać wierzch z dodatkami) × obrót wokół WŁASNEJ osi.
+// Kwaterniony robocze na poziomie modułu (Euler/Quaternion nie mają UUID → zero Math.random, zero alokacji w locie).
+const PIZZA_3D_SKALA = 1.3, _pzE = new THREE.Euler(), _pzQ = new THREE.Quaternion();
+function obrocPizze(mesh, kat) {
+  _pzE.set(0.85, camYaw, 0, 'YXZ'); mesh.quaternion.setFromEuler(_pzE);   // plus: kamera stoi po stronie +Z obróconej o camYaw (zmierzone 28.11: kamera (0; 8,8; 7,1) przy camYaw 0)
+  _pzE.set(0, kat, 0, 'XYZ'); _pzQ.setFromEuler(_pzE); mesh.quaternion.multiply(_pzQ);
+}
+// ============================== KARABIN NONNY 3D (28.11.2026) ==============================
+// Życzenie właściciela: „karabin również w 3D, z animacjami, tak by było mega". Widok z pierwszej osoby był nakładką 2D
+// (`#gunWrap` ze sprite'em `assets/karabin_fpp.png`). Teraz model `karabin` z lib/modele-skrzynie.js rysuje się w OSOBNEJ
+// scenie własną kamerą, drugim przebiegiem po świecie i po wyczyszczeniu głębi — broń nigdy nie wchodzi w teren ani wrogów.
+// Scena, światła, materiał i części powstają RAZ przy starcie (`initKarabin3D`), w biegu nic się nie tworzy
+// (strumień Math.random bota bez zmian; losowość błysku to licznik, nie Math.random).
+// ANIMACJE (`klatkaKarabin3D`): wyjęcie broni spod ekranu (F.wejscie), schowanie (F.wyjscie), odrzut z każdym strzałem
+// (F.kick), rączka zamka cofa się ze strzałem, błysk wylotowy obraca się co strzał, kołysanie w marszu, bezwładność przy
+// obrocie kamery, a ZIARNA W SŁOIKU UBYWAJĄ razem z czasem trybu (magazynek = licznik, który widać bez patrzenia na cyfry).
+// Wylot lufy z modelu jest rzutowany na ekran i podstawiany pod `_wylotNdc` — ziarna lecą z prawdziwego wylotu.
+// `?karabin=2d` zostawia dawną nakładkę (do porównań).
+const POPCORN_SKALA = 1.5;                             // model ~0,28 j. × 1,5 (przy 1,0 popcorn ginął w trawie już 10 j. od lufy)
+let K3D = null;
+function initKarabin3D() {
+  if (/[?&]karabin=2d/.test(location.search)) return;
+  const mdl = MS.modelPropozycji(THREE, 'karabin');
+  const scena = new THREE.Scene();
+  scena.add(new THREE.HemisphereLight(0xe6f1ff, 0x6b5a3f, 1.0));
+  const sl = new THREE.DirectionalLight(0xfff2d0, 1.35); sl.position.set(-2.5, 3.5, 2); scena.add(sl);
+  const kam = new THREE.PerspectiveCamera(50, innerWidth / innerHeight, 0.02, 20);
+  const mat = MS.materialSkrzyn(THREE, { czas: windU, rim: 0.3 });
+  const szklo = new THREE.MeshBasicMaterial({ color: 0x8fd8c8, transparent: true, opacity: 0.3, depthWrite: false, side: THREE.DoubleSide });
+  const grupa = MS.zbudujGrupe(THREE, mdl, mat, szklo);
+  grupa.rotation.order = 'YXZ'; grupa.visible = false; grupa.scale.setScalar(0.8); scena.add(grupa);
+  K3D = { scena, kam, grupa, cz: grupa.userData.czesci, wylot: new THREE.Vector3().fromArray(mdl.wylot), _v: new THREE.Vector3(),
+          sway: 0, yawPop: 0, blT: 0, blKat: 0 };
+  document.getElementById('fpsView').classList.add('k3');   // CSS chowa nakładkę 2D (#gunWrap), celownik i licznik zostają
+  // BOGATY MODEL Z BLENDERA (właściciel: „Bogatszy model"): `assets/modele/karabin_nonny.glb` ze skryptu
+  // narzedzia/blender/karabin_nonny.py podmienia korpus, ziarna, szkło i zamek, gdy tylko się wczyta. Błysk wylotowy
+  // i wszystkie animacje zostają te same (te same nazwy części i punkty obrotu). Gdy pliku nie ma albo `?karabin=kod`,
+  // zostaje model z kodu. Wczytanie trwa ułamek sekundy przy starcie gry, więc nie trafia w bieg bota.
+  if (!/[?&]karabin=kod/.test(location.search))
+    wczytajKarabinGLB(THREE, GLTFLoader, 'assets/modele/karabin_nonny.glb?v=3', { mat, matSzklo: szklo, obrys: DOTYK ? 0 : 0.0028 })
+      .then(cz => {
+        for (const n of ['korpus', 'ziarna', 'szklo', 'zamek']) {
+          if (!cz[n]) continue;
+          if (K3D.cz[n]) grupa.remove(K3D.cz[n]);
+          grupa.add(cz[n]); K3D.cz[n] = cz[n];
+        }
+        K3D.glb = cz._trojkaty;
+      })
+      .catch(err => console.warn('karabin GLB: zostaje model z kodu', err));
+}
+function klatkaKarabin3D(dt) {
+  if (!K3D) return;
+  const K = K3D, F = G.fps, g = K.grupa, widac = G.running && (F.on || F.wyjscie > 0);
+  g.visible = widac;
+  if (!widac) { K.yawPop = camYaw; return; }
+  // 0 = broń w rękach, 1 = pod ekranem: wyjęcie na wejściu w tryb, schowanie po końcu
+  const wej = F.on ? Math.pow(Math.max(0, F.wejscie || 0) / 0.5, 2) : 0;
+  const wyj = F.on ? 0 : 1 - Math.pow(F.wyjscie / 0.55, 2);
+  const dol = Math.min(1, wej + wyj), kick = F.on ? (F.kick || 0) : 0;
+  const bieg = Math.hypot(P.vx, P.vz) > 0.6 ? 1 : 0;
+  const bx = Math.sin(G.time * 8.5) * 0.012 * bieg, by = Math.abs(Math.cos(G.time * 8.5)) * 0.011 * bieg;
+  let dyaw = camYaw - K.yawPop; K.yawPop = camYaw;
+  if (dyaw > Math.PI) dyaw -= Math.PI * 2; else if (dyaw < -Math.PI) dyaw += Math.PI * 2;
+  const celSway = Math.max(-0.14, Math.min(0.14, dyaw * 7));
+  K.sway += (celSway - K.sway) * Math.min(1, dt * 9);
+  // POZA: prawy dolny róg, lufa ku środkowi; wylot ~58% szerokości i ~75% wysokości ekranu — celownik zostaje czysty
+  // (pierwsza próba 0,2 / −0,2 / −0,33 w skali 1: słoik zasłaniał środek ekranu, a wylot siedział na celowniku)
+  g.position.set(0.26 + bx + K.sway * 0.25, -0.31 - by - dol * 0.7 + kick * 0.012, -0.45 + kick * 0.065);
+  g.rotation.set(0.05 + kick * 0.1 - dol * 0.95, 0.12 + K.sway, -0.05 + K.sway * 0.5);
+  K.cz.zamek.position.z = -0.2 + kick * 0.055;                       // rączka zamka cofa się ze strzałem
+  if (F.on && F.max > 0) K.cz.ziarna.scale.y = Math.max(0.05, F.t / F.max);   // magazynek ubywa z czasem trybu
+  K.blT = Math.max(0, K.blT - dt);
+  K.cz.blysk.scale.setScalar(K.blT > 0 ? 0.8 + 0.5 * (K.blT / 0.05) : 0.001);
+  K.cz.blysk.rotation.z = K.blKat;
+  // wylot lufy → współrzędne ekranu (stamtąd `karabinStrzal` wypuszcza ziarno)
+  g.updateMatrixWorld(true);
+  K._v.copy(K.wylot).applyMatrix4(g.matrixWorld).project(K.kam);
+  if (isFinite(K._v.x) && isFinite(K._v.y)) _wylotNdc.set(Math.max(-0.95, Math.min(0.95, K._v.x)), Math.max(-0.95, Math.min(0.95, K._v.y)));
+}
+function rysujKarabin3D() {
+  if (!K3D || !K3D.grupa.visible) return;
+  const ac = renderer.autoClear;
+  renderer.autoClear = false; renderer.clearDepth();
+  renderer.render(K3D.scena, K3D.kam);
+  renderer.autoClear = ac;
+}
+const SOKO_3D_SKALA = 1.15;                            // model 2,06 j. × 1,15 ≈ 2,4 j. — tyle co dawny sprite (wyższy od wrogów)
+const SOKO_3D_ODCHYL = -0.26;                          // czub odchylony od kamery: z kamery gry (z góry) wieko zasłaniało twarz soku
+const KRZAK_3D_SKALA = 1.25, KRZAK_WZROST = 0.38;      // model ma 1,55 j. × 1,25 ≈ 1,9 j. (postać ~2 j., trawa zakrywa dół); wyrasta w 0,38 s
 function posadzKrzak(lvl) {
-  const m = new THREE.Mesh(unitGeo, krzakMat);
+  const k3 = !!(SK && SK.mat);
+  const m = k3 ? new THREE.Mesh(MS.modelKrzaka(THREE).czesci[0].geo, SK.mat) : new THREE.Mesh(unitGeo, krzakMat);
   const h = 1.15;
-  m.scale.set(h * (24 / 26), h, 1);
+  if (k3) { m.scale.setScalar(0.01); m.castShadow = !DOTYK; m.receiveShadow = true; }
+  else m.scale.set(h * (24 / 26), h, 1);
   // sadzimy TUŻ ZA graczem, nie pod nim: krzak pod stopami zasłaniałby postać,
   // a przy okazji „zostawiony za sobą ogród" czyta się właśnie wtedy, gdy zostaje w tyle
   const kat = playerBB ? playerBB.facing + Math.PI : 0;
   const x = P.pos.x + Math.sin(kat) * 1.4, z = P.pos.z + Math.cos(kat) * 1.4;
   m.position.set(x, terrainH(x, z), z);
-  billboardQuat(m.quaternion);
+  if (k3) m.rotation.y = skKat(x, z); else billboardQuat(m.quaternion);   // obrót z pozycji (bez losowania — strumień bota)
   scene.add(m);
   G.krzaki.push({ mesh: m, pos: new THREE.Vector3(x, terrainH(x, z), z),
-                  t: 0, cd: 0.5, zycie: KRZAK_ZYCIE(lvl), lvl });
+                  t: 0, cd: 0.5, zycie: KRZAK_ZYCIE(lvl), lvl, k3, rzut: 0 });
   AUDIO.sfx('kosc');
 }
 function updateKrzaki(dt) {
   for (let i = G.krzaki.length - 1; i >= 0; i--) {
     const k = G.krzaki[i];
     k.t += dt;
-    billboardQuat(k.mesh.quaternion, Math.sin(k.t * 3.4) * 0.05);   // kołysze się
+    if (k.k3) {
+      // wyrasta z ziemi (sprężyście), kołysze się na wietrze, przy rzucie przysiada i odbija, na końcu więdnie (maleje)
+      const w = Math.min(1, k.t / KRZAK_WZROST), wb = w - 1, wzr = 1 + 2.7 * wb * wb * wb + 1.7 * wb * wb;
+      const kon = Math.min(1, Math.max(0, (k.zycie - k.t) / 0.35));
+      k.rzut = Math.max(0, k.rzut - dt);
+      const odb = k.rzut > 0 ? Math.sin((1 - k.rzut / 0.22) * Math.PI) : 0;
+      const s = KRZAK_3D_SKALA * Math.max(0.01, wzr) * (0.25 + 0.75 * kon);
+      k.mesh.scale.set(s * (1 + 0.07 * odb), s * (1 - 0.12 * odb), s * (1 + 0.07 * odb));
+      k.mesh.rotation.z = Math.sin(k.t * 3.4) * 0.045; k.mesh.rotation.x = Math.cos(k.t * 2.7) * 0.03;
+    } else billboardQuat(k.mesh.quaternion, Math.sin(k.t * 3.4) * 0.05);   // kołysze się
     if (k.zycie - k.t < 2.5) k.mesh.visible = Math.sin(k.t * 14) > -0.4;   // usycha
     if (k.t >= k.zycie) { scene.remove(k.mesh); G.krzaki.splice(i, 1); continue; }
     k.cd -= dt;
@@ -9820,8 +9988,8 @@ function updateKrzaki(dt) {
     }
     if (!cel) continue;
     k.cd = KRZAK_RZUT(k.lvl) / fireMul();
-    const m = new THREE.Mesh(unitGeo, pomidorMat);
-    m.scale.set(0.42, 0.42, 1);
+    const m = k.k3 ? new THREE.Mesh(MS.modelPomidora(THREE).czesci[0].geo, SK.mat) : new THREE.Mesh(unitGeo, pomidorMat);
+    if (k.k3) k.rzut = 0.22; else m.scale.set(0.42, 0.42, 1);
     scene.add(m);
     // ten sam mechanizm łuku, co butelka żula (`G.lobs`), ale z WŁASNYM promieniem
     // i obrażeniami — dlatego lobs dostały opcjonalne pola `r`/`dmg`
@@ -9886,7 +10054,13 @@ function updateTurrets(dt) {
     const t = G.turrets[i];
     t.t += dt;
     // drga jak pracująca sokowirówka; przechył doklejamy do obrotu billboardu
-    billboardQuat(t.mesh.quaternion, Math.sin(t.t * 26) * 0.045);
+    if (t.k3) {
+      // wyskakuje z ziemi sprężyście (0,3 s), stoi twarzą do kamery i trzęsie się jak pracujący mikser (przechył + drganie wysokości)
+      const w = Math.min(1, t.t / 0.3), wb = w - 1, wzr = Math.max(0.01, 1 + 2.7 * wb * wb * wb + 1.7 * wb * wb);
+      const drg = 1 + Math.sin(t.t * 52) * 0.012;
+      t.mesh.scale.set(SOKO_3D_SKALA * wzr, SOKO_3D_SKALA * wzr * drg, SOKO_3D_SKALA * wzr);
+      t.mesh.rotation.set(SOKO_3D_ODCHYL, camYaw, Math.sin(t.t * 26) * 0.045);   // kolejność YXZ: odchył liczony względem kamery
+    } else billboardQuat(t.mesh.quaternion, Math.sin(t.t * 26) * 0.045);
     if (t.zycie - t.t < 3) t.mesh.visible = Math.sin(t.t * 16) > -0.45;   // miga przed końcem
     updatePasek(t);
     // WROGOWIE JĄ TŁUKĄ — to ona przejmuje na siebie hordę
@@ -10868,7 +11042,7 @@ let _drgT = 0;
 // Pas serc (px) między pauzą i pełnym ekranem (index.html): telefon < 520 px — przyciski ±80..114 px od środka,
 // czyli wolne ±80 minus 2 px luzu; szerszy ekran — ±106..140, wolne ±106 minus luz.
 const pasSerc = () => innerWidth < 520 ? 156 : 206;
-const krokSerca = R => Math.ceil(R * 9 / 8) + 1;    // ikona 9×8 + 1 px odstępu (margin w ui-hud.css)
+const krokSerca = R => Math.ceil(R * 9 / 8) + (NK ? 4 : 1);    // ikona 9×8 + 1 px odstępu (margin w ui-hud.css)
 function drawHearts(drgnij = false) {
   // HP przycinamy do maksimum: `repeat()` z liczba ujemna rzuca RangeError i zabija
   // cala klatke, a wystarczy jedno leczenie ponad max (albo hak debugowy), zeby to
@@ -12905,16 +13079,22 @@ function karabinStrzal() {
   _pocCel.set(-Math.sin(yaw) * Math.cos(pit), Math.sin(pit), -Math.cos(yaw) * Math.cos(pit))
     .multiplyScalar(55).add(camera.position);
   const dir = _pocCel.clone().sub(_pocOrig).normalize();
-  const m = new THREE.Mesh(unitGeo, karabinPocMat);
-  m.scale.set(0.17, 0.24, 1);                        // ziarno lekko wydłużone = czyta się jako lot
+  // 28.11 POPCORN (właściciel: „by strzelało popcornem"): kukurydza w słoiku, z lufy wylatuje popcorn — model 3D
+  // `popcorn` na `SK.mat`, „strzela" (rośnie) w pierwszych 0,07 s lotu i koziołkuje. Jedna Mesh na strzał jak dotąd
+  // (strumień Math.random bota bez zmian); bez materiału wraca płaskie ziarno. Trafienia i obrażenia bez zmian.
+  const p3 = !!(SK && SK.mat);
+  const m = p3 ? new THREE.Mesh(MS.modelPropozycji(THREE, 'popcorn').czesci[0].geo, SK.mat) : new THREE.Mesh(unitGeo, karabinPocMat);
+  if (p3) { m.scale.setScalar(0.4); m.rotation.set(G.karabinPoc.length * 1.3, G.karabinPoc.length * 2.1, 0); }
+  else m.scale.set(0.17, 0.24, 1);                   // ziarno lekko wydłużone = czyta się jako lot
   m.position.copy(_pocOrig);
   scene.add(m);
-  G.karabinPoc.push({ mesh: m, dir, t: 0, pierce: KARABIN_PRZEBICIE, hit: new Set() });
+  G.karabinPoc.push({ mesh: m, dir, t: 0, pierce: KARABIN_PRZEBICIE, hit: new Set(), k3: p3 });
 
   const gf = document.getElementById('gunFlash');
   gf.style.opacity = 1;
   setTimeout(() => { gf.style.opacity = 0; }, 45);
   F.kick = 1;                                        // odrzut broni na ekranie
+  if (K3D) { K3D.blT = 0.05; K3D.blKat += 1.7; }     // błysk wylotowy modelu 3D (obrót co strzał, bez losowania)
   G.shake = Math.max(G.shake, 0.07);
   AUDIO.sfx('strzal');                               // throttle w audio.js pilnuje kakofonii
 }
@@ -12925,7 +13105,10 @@ function updateKarabinPoc(dt) {
     const s = G.karabinPoc[i];
     s.t += dt;
     s.mesh.position.addScaledVector(s.dir, KARABIN_V * dt);
-    s.mesh.quaternion.copy(camera.quaternion);       // ziarno zawsze twarzą do kamery
+    if (s.k3) {                                      // popcorn: pęka (rośnie) tuż za lufą i koziołkuje
+      s.mesh.scale.setScalar(POPCORN_SKALA * Math.min(1, 0.4 + s.t / 0.07 * 0.6));
+      s.mesh.rotation.x += dt * 9; s.mesh.rotation.z += dt * 6;
+    } else s.mesh.quaternion.copy(camera.quaternion);   // ziarno zawsze twarzą do kamery
     const px = s.mesh.position.x, py = s.mesh.position.y, pz = s.mesh.position.z;
     let dead = s.t > KARABIN_ZYCIE || py < terrainH(px, pz) - 0.2;
     if (!dead && MAPS[mapKey].osiedle && OS.pociskiStop && OS.nav.scianaW(px, pz) && osWBryle(px, pz, 0, py)) dead = true;   // Osiedle: ziarno rozbija się o blok
@@ -13005,7 +13188,7 @@ function awansujJesliTrzeba() {
   }
   if (ile) {
     if (bronie.length) renderWpns();
-    document.getElementById('lvl').textContent = T('POZIOM ', 'LEVEL ') + P.lvl;
+    ustawPoziom(P.lvl);
     AUDIO.sfx('awans');
     AUDIO.event('awans');
     // 0.20 -> 0.10: właściciel zgłosił, że błysk „za mocno" wchodzi w oko (awans co ~10 s na starcie biegu)
@@ -13724,7 +13907,7 @@ function update(dt) {
       }
     }
     B.mesh.position.set(x, terrainH(x, z) + 1.0, z);
-    B.mesh.rotation.set(0, camYaw, B.t * 12);
+    if (B.k3) obrocPizze(B.mesh, B.t * 12); else B.mesh.rotation.set(0, camYaw, B.t * 12);
   }
 
   // ---- kury-kamikaze 🐔💥 ----
@@ -14706,7 +14889,7 @@ function newGame() {
   rebuildWorld();
   wchest.active = false; wchest.wait = 8;
   if (wchest.mesh) wchest.mesh.visible = wchest.ring.visible = false;
-  document.getElementById('lvl').textContent = T('POZIOM 1', 'LEVEL 1');
+  ustawPoziom(1); nkTwarz();
   document.getElementById('kills').innerHTML = ico('czaszka', 15) + ' 0';
   document.getElementById('xpbar').style.width = '0%';
   document.getElementById('xpbar').classList.toggle('karty', kartyCo() > 1 && poziomKart(2));   // AWANS CO 3: 1. awans = karty
@@ -14727,6 +14910,7 @@ function loop() {
   if (G.running && !G.paused && (!BOT.on || BOT.naZywo)) {   // bot (DEV) krokuje sam, porcjami
     try { if (STRES) stresTick(); update(dt); } catch (err) { console.error(err); }
   }
+  if (NK) nkSeria();
   const t1 = DEV ? performance.now() : 0;
   // kopuła nieba jeździ za kamerą — inaczej dojechałbyś do jej krawędzi
   skyDome.position.copy(camera.position);
@@ -14744,7 +14928,7 @@ function loop() {
   }
   if (!zakryty || (_menuRnd += dt) > 0.5) {
     _menuRnd = 0;
-    try { renderer.render(scene, camera); } catch (err) { console.error(err); }
+    try { klatkaKarabin3D(dt); renderer.render(scene, camera); rysujKarabin3D(); } catch (err) { console.error(err); }
   }
   // 01.10: znaczniki skrzyń PO renderze — render przeliczył macierze kamery ustawionej w update() (bez drugiego
   // updateMatrixWorld); zmiany DOM z tego samego wywołania rAF trafiają do tej samej klatki
@@ -15106,7 +15290,7 @@ function devSkok(t, preset) {
     P.hp = P.maxHp;
     G.ranga = B.ranga; P.lvl = B.lvl; P.xp = 0; P.xpNeed = xpDoNast(P.lvl);
     renderWpns(); drawHearts(); sprawdzRange();
-    document.getElementById('lvl').textContent = T('POZIOM ', 'LEVEL ') + P.lvl;
+    ustawPoziom(P.lvl);
   }
   return { t: G.time, lvl: P.lvl, bronie: P.weapons.map(w => w.key + ':' + w.lvl) };
 }
@@ -15476,6 +15660,7 @@ if (loadTip) {
   setMap(mapKey);        // buduje świat + rozstawia skrzynie/totemy
   await ladowanie(T('Ukrywanie skrzyń…', 'Hiding the crates…'));
   initSkrzynie3D();         // 30.09: modele skrzyń, kufrów i garnka (liczone z kodu, raz) + efekty
+  initKarabin3D();          // 28.11: karabin Nonny 3D w widoku z pierwszej osoby (osobna scena, drugi przebieg)
   initZnaczniki();          // 01.10: znaczniki skrzyń w HUD (pula DOM, ikony v2)
   spawnChests(9);
   await ladowanie(T('Stawianie garnków Nonny…', "Setting out Nonna's pots…"));
@@ -15719,7 +15904,8 @@ if (loadTip) {
     THREE, scene, camera, renderer, TW, wodaY,             // do inspekcji w podglądzie (TW = teren Wąwozów)
     get tr() { return { trBuf, TR_RES, TR_SPAN, TR_ST, trCx, trCz, trAktywne, trKatU }; },
     updateTrample,
-    render() { renderer.render(scene, camera); },
+    render() { klatkaKarabin3D(0); renderer.render(scene, camera); rysujKarabin3D(); },
+    get K3D() { return K3D; },                       // 28.11: karabin 3D (scena, części) do podglądu w DEV
     PAD, pollPads, get camYaw() { return camYaw; }, set camYaw(v) { camYaw = +v || 0; }, get gpSel() { return gpSel; },
     get mapKey() { return mapKey; },                       // 30.09 (modele łąk): zrzuty z kamery gry pod zadanym kątem
     padGlyph, padRodzina, padWibruj, navItems, topOverlay, renderSterowanie,

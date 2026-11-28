@@ -788,3 +788,20 @@ body.pad-foot .glRog{display:none}
 @keyframes znPuls{50%{transform:scale(1.25)}}
 @media (max-height:520px){ #znaczniki .znD{font-size:12px} }
 @media (prefers-reduced-motion:reduce){ #znaczniki .zn.nowy .znI{animation:none} }
+
+/* ═══════════ PRÓBKA „HUD NA PC" (28.11.2026, do oceny właściciela — domyślnie WYŁĄCZONA) ═══════════
+   Klasę `hud-pc` i zmienne `--hs` (HUD) / `--ho` (okna biegu) ustawia `hudSkala()` w main.js TYLKO przy `?hud=1.4`
+   albo `?hud=auto`, na PC z myszą. Bez parametru żadna z tych reguł nie działa.
+   `zoom` skaluje element razem z jego `top/left/right/bottom`, więc układ zostaje ten sam, tylko większy.
+   NIE skalujemy #hud w całości: #znaczniki (strzałki do skrzyń) dostają z JS współrzędne okna i rozjechałyby się.
+   Do zrobienia po akceptacji: ikony w kaflach w całych pikselach urządzenia przy skali (ik3Zmienne), podpowiedzi pada. */
+.hud-pc #lvl,.hud-pc #ranga,.hud-pc #rangawrap,.hud-pc #awansInfo,.hud-pc #timer,.hud-pc #kills,.hud-pc #coins,
+.hud-pc #hearts,.hud-pc #buff,.hud-pc #wpns,.hud-pc #skl,.hud-pc #bossHp{zoom:var(--hs,1)}
+.hud-pc #xpwrap{height:calc(14px * var(--hs,1))}                 /* pasek XP ma 100% szerokości — rośnie tylko wysokość */
+.hud-pc #bossHp{width:min(calc(72vw / var(--hs,1)),420px)}       /* po powiększeniu ~590 px przy 1,4 (bez tego 728 px) */
+.hud-pc #awansInfo{max-width:calc(50vw / var(--hs,1) - 24px)}
+.hud-pc #cardsOv,.hud-pc #swapOv,.hud-pc #skrzyniaOv,.hud-pc #pauseOv{zoom:var(--ho,1)}
+.hud-pc #pauseStats{max-height:calc(100vh / var(--ho,1) - 170px)}
+
+/* 28.11 KARABIN 3D: model rysuje main.js (druga scena) — nakładka 2D ze sprite'em znika, celownik i licznik zostają */
+#fpsView.k3 #gunWrap{display:none}
