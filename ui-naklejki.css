@@ -301,6 +301,11 @@ body.ui-nk #mapGrid .mInfo span{color:#fff}
 #liveOv.ukryte{display:none}
 /* F9 PANIKA (jak w WOMB INVADERS): znikają wszystkie nicki, zdjęcia i pasek zdarzeń; wynik, AURA i twarz nadającego zostają */
 #liveOv.panika #lvTab,#liveOv.panika #lvPasek,#liveOv.panika #lvMega{display:none}
+/* tryb „wrogowie tylko od widzów": bez paska AURY i bez wyniku marchwi; małe zdjęcie bez nicka nad wrogiem z serduszka */
+#liveOv.tw #lvAura,#liveOv.tw #lvWynik .m,#liveOv.tw #lvWynik span:first-of-type,#liveOv.tw #lvWynik i{display:none}
+#liveOv .lvT.mini{--f:34px}#liveOv .lvT.mini b,#liveOv .lvT.mini::after{display:none}
+#liveOv .lvT.mini .lvA{border-width:2px;box-shadow:0 0 0 2px #fff,2px 3px 0 2px rgba(0,0,0,.3)}
+#liveOv.pion .lvT.mini{--f:calc(34px*var(--lz))}
 /* ustawienia z panelu mostu: pasek zdarzeń wyłączony; twarz po lewej w pionie = pasek zdarzeń przechodzi na prawą stronę */
 #liveOv.bezPaska #lvPasek{display:none}
 #liveOv.pion.pasekP #lvPasek{left:auto;right:10px;align-items:flex-end;transform-origin:100% 0}

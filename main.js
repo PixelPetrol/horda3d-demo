@@ -6611,7 +6611,7 @@ function killEnemyDropy(e) {
   // XP: nie każdy dropi — duzi zawsze, mali 65% (za to szybciej ich kosisz)
   const dropXp = e.T.boss || e.elite || e.T.bigXp || Math.random() < 0.65;
   if (dropXp) {
-    const xpTotal = e.T.xp * (e.elite ? 4 : 1);
+    const xpTotal = e.T.xp * (e.elite ? 4 : 1) * (e.liveXp || 1);   // `liveXp`: większy wróg od widza daje więcej XP
     const n = e.T.boss ? 10 : (e.elite ? 3 : 1);
     for (let k = 0; k < n; k++) {
       G.gems.push(makeGem(e.pos.x + (Math.random() - .5) * 1.5, e.pos.z + (Math.random() - .5) * 1.5, xpTotal / n));
@@ -7366,6 +7366,8 @@ function spawnerWieczoru(dt) {
   while (G.wiecIdx < WIECZOR.length && WIECZOR[G.wiecIdx].t <= t) {
     const z = WIECZOR[G.wiecIdx++];
     if (z.zalew && !(zalew().obrecze || []).includes(z.t)) continue;   // ZALEW: obręcz innego presetu — pomiń (bez wpisu w logu)
+    // tryb LIVE „wrogowie tylko od widzów": z kalendarza zostają postacie (kaprale, Don i jego cisza); fale, naloty i obręcze odpadają
+    if (G.liveTylko && !/^(kapral|cisza|cisza-krok|don)$/.test(z.typ)) continue;
     G.falaNr = (G.falaNr || 0) + 1;                // numer fali dla wrogFali (zastępowanie przy limicie)
     odpalZdarzenie(z);
     G.zdarzenia.push({ t: +t.toFixed(1), typ: z.typ + (z.typ === 'kapral' ? z.nr : z.typ === 'cisza-krok' ? ':' + z.k : '') });
@@ -7378,7 +7380,7 @@ function spawnerWieczoru(dt) {
   G.recyklT -= dt;
   if (G.recyklT <= 0) { G.recyklT = CFG_BIEG.recyklCo; recyklingDalekich(); }
   // K8: od ciszy 9:52 do końca biegu zwykły spawner stoi (spec §3.7: jedyni wrogowie w walce = Chiamata)
-  if (G.cisza || t >= CISZA_OD) return;
+  if (G.cisza || G.liveTylko || t >= CISZA_OD) return;   // `liveTylko`: zwykły spawner stoi, wrogów wysyłają widzowie (live/live.js)
   let zywi = liczZywych(true);
   const f = falaTeraz(t);
   G.spawnAkum += f.tempo * dt;
@@ -9919,12 +9921,14 @@ function liveApi() {
       const e = spawnEnemy(typ, null, przy || null, { elita: elita ? 'tak' : 'nie', skala: (moc && moc.skala) || 1 });
       if (e && moc && moc.hp > 1) { e.hp *= moc.hp; e.maxHp *= moc.hp; }
       if (e && moc && moc.cios > 1) e.liveCios = Math.round(moc.cios);   // ile serc zabiera dotyk (zwykły wróg: zawsze 1)
+      if (e && moc && moc.xp > 1) e.liveXp = moc.xp;
       return e;
     },
     wybuch(x, z, r, mn) { novaRing(x, z, r); nova(x, z, r, mn * dmgAll()); G.shake = Math.max(G.shake, 0.12); },
     ulecz(n) { P.hp = Math.min(P.maxHp, P.hp + HP_SERCA * n); drawHearts(); },
     pelneZycie() { P.hp = P.maxHp; drawHearts(); },
     aura(sek) { G.liveAura = sek; G.vacuum = Math.max(G.vacuum, sek); },
+    tylkoWidzowie(on) { G.liveTylko = !!on; },      // tryb „wrogowie tylko od widzów" (jak WOMB INVADERS): gra nie wysyła własnych fal
     // ---- tryb „BITWA DWÓCH ARMII" (próbka 01.12): cała logika w live/live.js, tu tylko dostęp do silnika ----
     bitwa: {
       wlacz(on) { G.bitwa = !!on; document.body.classList.toggle('live-bitwa', !!on); fitCamera(); },
@@ -9965,7 +9969,7 @@ function liveApi() {
 function initLive() {
   const m = location.search.match(/[?&]live=(1|sym)\b/);
   if (!m || !/^(localhost|127\.0\.0\.1|\[::1\])$/.test(location.hostname)) return;
-  import('./live/live.js?v=16').then(L => {
+  import('./live/live.js?v=18').then(L => {
     document.body.classList.add('live'); hudSkala();   // klasa PRZED startem: w pionowym oknie HUD i nakładka liczą układ 9:16
     L.start(liveApi(), { tylkoSym: m[1] === 'sym', debug: /[?&]debug=1/.test(location.search), bitwa: /[?&]tryb=bitwa\b/.test(location.search) }); LIVE = L;
   })
