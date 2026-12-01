@@ -69,6 +69,8 @@ function fitCamera() {
   else if (wys <= 560) { CAM_DIST = 5.0; CAM_H = 5.4; camera.fov = 58; }
   else if (innerWidth <= 520) { CAM_DIST = 5.5; CAM_H = 5.8; camera.fov = 58; }  // telefon pionowo
   else { CAM_DIST = 6.8; CAM_H = 7.0; camera.fov = 58; }                          // desktop
+  // tryb LIVE „bitwa dwóch armii": kamera wyżej i dalej, żeby całe pole między bazami mieściło się w kadrze (w pionie jeszcze dalej)
+  if (document.body && document.body.classList.contains('live-bitwa')) { if (poziomo) { CAM_DIST = 9.0; CAM_H = 10.0; } else { CAM_DIST = 11.5; CAM_H = 13.5; } camera.fov = 58; }
   camera.updateProjectionMatrix();
 }
 const DIR_ROWS = ['south','south-east','east','north-east','north','north-west','west','south-west'];
@@ -6536,7 +6538,16 @@ function spawnEnemy(type, angle = null, przy = null, opcje = {}) {
   return e;
 }
 
+// tryb LIVE „bitwa": śmierć bez statystyk, serii, łupów i podziału (inaczej bitwa nabijałaby odblokowania i monety)
+function killEnemyBitwa(e) {
+  if (e.faz || e.T.wiruje || e.zapalony) e.bb.mesh.scale.set(e.bb.h, e.bb.h, 1);
+  if (e.ring) { scene.remove(e.ring); e.ring = null; }
+  e.ring2 = null;
+  if (e.T.death && LIB[e.T.char || e.type].anims[e.T.death]) { e.dying = true; e.bb.play(e.T.death, false); }
+  else startRozpad(e);
+}
 function killEnemy(e, i) {
+  if (G.bitwa) { if (!e.dying) killEnemyBitwa(e); return; }
   if (e.dying) return;                             // strażnik: drugie wywołanie na tym
   G.kills++;                                       // samym wrogu powtarzało drop i podział
   // Friesetti zabity w przysiadzie (tell) albo Lollini w ścisku wirowania: przywróć
@@ -7349,6 +7360,7 @@ function recyklingDalekich() {
 }
 // SPAWNER WIECZORU — wołany co klatkę z update() (poza STRES)
 function spawnerWieczoru(dt) {
+  if (G.bitwa) return;                             // tryb LIVE „bitwa dwóch armii": armie tworzy live/live.js, zwykły spawner i zdarzenia stoją
   const t = G.time;
   // zdarzenia z kalendarza + kolejka odroczonych (nalot frytek)
   while (G.wiecIdx < WIECZOR.length && WIECZOR[G.wiecIdx].t <= t) {
@@ -9902,9 +9914,9 @@ function liveApi() {
     stan: () => (!G.running || G.over ? 0 : (G.paused || G.dying ? 2 : 1)),
     gracz: () => P.pos, wrogowie: () => G.enemies,
     // `moc` (prezenty): { hp: mnożnik życia, skala: mnożnik wielkości, cios: ile serc zabiera dotyk } — wróg od prezentu jest większy, twardszy i mocniej bije
-    zrodz(typ, elita, moc) {
+    zrodz(typ, elita, moc, przy) {
       if (liczZywych() >= MAX_WROGOW) return null;
-      const e = spawnEnemy(typ, null, null, { elita: elita ? 'tak' : 'nie', skala: (moc && moc.skala) || 1 });
+      const e = spawnEnemy(typ, null, przy || null, { elita: elita ? 'tak' : 'nie', skala: (moc && moc.skala) || 1 });
       if (e && moc && moc.hp > 1) { e.hp *= moc.hp; e.maxHp *= moc.hp; }
       if (e && moc && moc.cios > 1) e.liveCios = Math.round(moc.cios);   // ile serc zabiera dotyk (zwykły wróg: zawsze 1)
       return e;
@@ -9913,6 +9925,23 @@ function liveApi() {
     ulecz(n) { P.hp = Math.min(P.maxHp, P.hp + HP_SERCA * n); drawHearts(); },
     pelneZycie() { P.hp = P.maxHp; drawHearts(); },
     aura(sek) { G.liveAura = sek; G.vacuum = Math.max(G.vacuum, sek); },
+    // ---- tryb „BITWA DWÓCH ARMII" (próbka 01.12): cała logika w live/live.js, tu tylko dostęp do silnika ----
+    bitwa: {
+      wlacz(on) { G.bitwa = !!on; document.body.classList.toggle('live-bitwa', !!on); fitCamera(); },
+      ustaw() { P.weapons.length = 0; try { renderWpns(); } catch (e) { /* sam HUD */ } return { x: P.pos.x, z: P.pos.z }; },
+      // nikt nie steruje: postać gracza stoi w miejscu, jest niewidoczna i nietykalna (kamera zostaje nad polem)
+      klatka(p0) {
+        P.pos.x = p0.x; P.pos.z = p0.z; G.nonnaDo = Math.max(G.nonnaDo || 0, G.time + 5);
+        if (playerBB && playerBB.mesh) { playerBB.mesh.visible = false; if (playerBB.shadow) playerBB.shadow.visible = false; if (playerBB.kopia) playerBB.kopia.visible = false; }
+      },
+      postacie: () => Object.keys(CHARS).map(k => CHARS[k]).filter(C => C.char && LIB[C.char] && LIB[C.char].anims && LIB[C.char].anims.run).map(C => ({ char: C.char, skala: C.scale || 1 })),
+      sojusznik: (char, skala) => new Billboard(char, skala),
+      wektor: (x, z) => new THREE.Vector3(x, 0, z),
+      teren: (x, z) => terrainH(x, z), kat: (x, z) => faceAngle(x, z),
+      zabij(e) { if (!e.dying) zadajDmg(e, 4e9, { bezSkali: true, noPop: true }); },
+      trafiony(e) { if (!e.dying) zadajDmg(e, 1, { bezSkali: true, noPop: true }); },
+      iskra: (x, y, z) => spark(x, y, z), napis: (x, y, z, t, kol, sk) => dmgPop(x, y, z, t, kol, sk, 'wazny'), pierscien: (x, z, r) => novaRing(x, z, r),
+    },
     najgestsze() {                                  // wróg najbliżej gracza = tam pestka pomaga najbardziej
       let naj = null, d2 = 14 * 14;
       for (const e of G.enemies) { if (e.dying) continue; const dx = e.pos.x - P.pos.x, dz = e.pos.z - P.pos.z, d = dx * dx + dz * dz; if (d < d2) { d2 = d; naj = e; } }
@@ -9936,9 +9965,9 @@ function liveApi() {
 function initLive() {
   const m = location.search.match(/[?&]live=(1|sym)\b/);
   if (!m || !/^(localhost|127\.0\.0\.1|\[::1\])$/.test(location.hostname)) return;
-  import('./live/live.js?v=12').then(L => {
+  import('./live/live.js?v=15').then(L => {
     document.body.classList.add('live'); hudSkala();   // klasa PRZED startem: w pionowym oknie HUD i nakładka liczą układ 9:16
-    L.start(liveApi(), { tylkoSym: m[1] === 'sym', debug: /[?&]debug=1/.test(location.search) }); LIVE = L;
+    L.start(liveApi(), { tylkoSym: m[1] === 'sym', debug: /[?&]debug=1/.test(location.search), bitwa: /[?&]tryb=bitwa\b/.test(location.search) }); LIVE = L;
   })
     .catch(err => console.warn('tryb LIVE nie wystartował', err));
 }
@@ -12655,7 +12684,7 @@ function spawnWeaponChest() {
 function updateWeaponChest(dt) {
   const arrow = document.getElementById('wArrow');
   if (!wchest.active) {
-    if (!G.cisza) wchest.wait -= dt;               // K8: od ciszy 9:52 nowa złota skrzynia już nie wypada (finał)
+    if (!G.cisza && !G.bitwa) wchest.wait -= dt;               // K8: od ciszy 9:52 nowa złota skrzynia już nie wypada (finał)
     if (wchest.wait <= 0) spawnWeaponChest();
   } else {
     wchest.t += dt;
@@ -13670,7 +13699,7 @@ function update(dt) {
     // Gracz jest WAZNIEJSZYM celem: wiezyczka przejmuje wroga tylko wtedy, gdy
     // jest wyraznie blizej (dystans do niej x 1.7 musi byc mniejszy niz do gracza).
     // Dzieki temu przynęta odciaga hordę w alejce, ale nie robi z gracza widza.
-    let celPos = P.pos;
+    let celPos = e.cel || P.pos;                    // `e.cel` (tryb LIVE „bitwa"): chips idzie na żołnierza albo bazę warzyw, nie na gracza
     if (G.turrets.length && !e.kapral && !e.T.boss && !e.odwrot) {   // kaprale i Don ignorują wabienie (spec §2.1, §3.3)
       const dGracz = e.pos.distanceTo(P.pos);
       let najl = SOKO_WABI;

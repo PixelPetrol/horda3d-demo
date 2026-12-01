@@ -323,7 +323,9 @@ body.ui-nk #mapGrid .mInfo span{color:#fff}
 #liveOv .lvL.m{background:#e3f7d4}#liveOv .lvL.c{background:#ffe2d2}#liveOv .lvL.p{box-shadow:0 0 0 3px #ffd23e,0 0 0 5px var(--k),3px 6px 0 5px rgba(0,0,0,.38)}
 #liveOv .lvL.stary{opacity:.45}
 @keyframes lvWjazd{from{transform:translateX(-40px);opacity:0}to{transform:none;opacity:1}}
-#lvTab{position:absolute;left:0;top:0}
+/* kolejność warstw: tabliczki pod spodem, nad nimi pasek zdarzeń, twarz nadającego i wielki napis — nick widza nigdy nie zasłania twarzy */
+#lvTab{position:absolute;left:0;top:0;z-index:1}
+#lvPasek{z-index:2}#lvKam{z-index:3}#lvMega{z-index:4}.lvBaza{z-index:2}
 /* 01.12 (wieczór): tabliczka nad wrogiem widza = DUŻE zdjęcie + nick pod spodem (życzenie właściciela); p1–p3 = wróg z prezentu
    (większe zdjęcie, złota obwódka, w rogu obrazek prezentu); `.zza` = wróg jeszcze poza kadrem, tabliczka czeka przy krawędzi */
 #liveOv .lvT{position:absolute;left:0;top:0;--f:58px;display:flex;flex-direction:column;align-items:center;white-space:nowrap;color:var(--k);will-change:transform}
@@ -362,28 +364,50 @@ body.ui-nk #mapGrid .mInfo span{color:#fff}
 /* elementy HUD mają `zoom:var(--hs)`, a zoom mnoży też przesunięcie — stąd dzielenie przez --hs */
 body.live-pion #hud > *:not(#wpns):not(#skl):not(#xpwrap){translate:0 calc(var(--lg)/var(--hs,1))}
 body.live-pion #wpns,body.live-pion #skl{translate:0 calc(-1*var(--ld)/var(--hs,1))}
-#liveOv.pion #lvWynik{left:27%;top:calc(var(--lg) + 84px*var(--hs,1));transform:translateX(-50%) rotate(-1.5deg) scale(var(--lz));transform-origin:50% 0}
-#liveOv.pion #lvAura{left:71%;top:calc(var(--lg) + 87px*var(--hs,1));transform:translateX(-50%) rotate(1.5deg) scale(var(--lz));transform-origin:50% 0}
-#liveOv.pion #lvHaslo{bottom:auto;top:calc(var(--lg) + 84px*var(--hs,1) + 46px*var(--lz));font-size:16px;transform:translateX(-50%) scale(var(--lz));transform-origin:50% 0}
-#liveOv.pion #lvPasek{top:calc(var(--lg) + 84px*var(--hs,1) + 92px*var(--lz));width:calc(var(--lpw,396px)/var(--lz));transform:scale(var(--lz));transform-origin:0 0}
+#liveOv.pion #lvWynik{left:27%;top:var(--lt);transform:translateX(-50%) rotate(-1.5deg) scale(var(--lz));transform-origin:50% 0}
+#liveOv.pion #lvAura{left:71%;top:calc(var(--lt) + 3px);transform:translateX(-50%) rotate(1.5deg) scale(var(--lz));transform-origin:50% 0}
+#liveOv.pion #lvHaslo{bottom:auto;top:calc(var(--lt) + 46px*var(--lz));font-size:16px;transform:translateX(-50%) scale(var(--lz));transform-origin:50% 0}
+#liveOv.pion #lvPasek{top:var(--lp);width:calc(var(--lpw,396px)/var(--lz));transform:scale(var(--lz));transform-origin:0 0}
 #liveOv.pion #lvPasek .lvL:nth-last-child(n+5){display:none}
 #liveOv.pion #lvMega{top:44%;font-size:22px;padding:6px 16px 6px 8px;transform:translate(-50%,-50%) scale(calc(.6*var(--lz)))}
 #liveOv.pion #lvMega.on{transform:translate(-50%,-50%) scale(var(--lz)) rotate(-2deg)}
 #liveOv.pion #lvMega .lvA.duzy{width:48px;height:48px;font-size:26px}
 /* twarz nadającego WYSOKO (uwaga właściciela): po prawej, na wysokości paska zdarzeń — dół ekranu zasłania u widza czat TikToka */
-#liveOv.pion #lvKam{right:12px;bottom:auto;top:calc(var(--lg) + 84px*var(--hs,1) + 94px*var(--lz));aspect-ratio:3/4}
+#liveOv.pion #lvKam{right:12px;bottom:auto;top:calc(var(--lp) + 2px);aspect-ratio:3/4}
 #liveOv.pion #lvKam span{font-size:calc(13px*var(--lz))}
 #liveOv.pion #lvStan{bottom:calc(var(--ld) + 6px)}
 #liveOv.pion .lvT{--f:calc(58px*var(--lz))}
 #liveOv.pion .lvT.p1{--f:calc(76px*var(--lz))}#liveOv.pion .lvT.p2{--f:calc(94px*var(--lz))}#liveOv.pion .lvT.p3{--f:calc(120px*var(--lz))}
 #liveOv.pion .lvT b{font-size:calc(16px*var(--lz))}#liveOv.pion .lvT.p1 b{font-size:calc(18px*var(--lz))}
 #liveOv.pion .lvT.p2 b{font-size:calc(20px*var(--lz))}#liveOv.pion .lvT.p3 b{font-size:calc(24px*var(--lz))}
+/* ── TRYB „BITWA DWÓCH ARMII" (próbka): HUD biegu schowany, dwa paski baz, tabliczki w kolorze strony ── */
+body.live-bitwa #hud,body.live-bitwa #devHud{display:none !important}
+.lvBaza{display:none;position:absolute;left:50%;width:min(46vw,520px);height:26px;overflow:hidden;transform:translateX(-50%);background:#3a2a1c;border:3px solid var(--k);border-radius:13px;box-shadow:var(--c)}
+#liveOv.bitwa.bieg .lvBaza{display:block}
+.lvBaza em{position:absolute;left:0;top:0;bottom:0;width:100%;transition:width .25s}
+.lvBaza span{position:absolute;inset:0;display:grid;place-items:center;font-size:15px;color:#fff;white-space:nowrap;text-shadow:1px 1px 0 var(--k),-1px 1px 0 var(--k),1px -1px 0 var(--k),-1px -1px 0 var(--k)}
+#lvBazaC{top:58px}#lvBazaC em{background:#e2622b}
+#lvBazaM{bottom:54px}#lvBazaM em{background:#3fa34d}
+#liveOv.bitwa #lvPasek{top:96px}
+#liveOv.pion.bitwa .lvBaza{width:calc(100vw - 28px);height:calc(24px*var(--lz))}
+#liveOv.pion.bitwa .lvBaza span{font-size:calc(14px*var(--lz))}
+#liveOv.pion.bitwa #lvBazaC{top:calc(var(--lt) + 90px*var(--lz))}
+#liveOv.pion.bitwa #lvBazaM{bottom:calc(var(--ld) + 8px)}
+#liveOv.pion.bitwa #lvPasek{top:var(--lp)}
+#liveOv.pion.bitwa #lvStan{bottom:calc(var(--ld) + 8px + 30px*var(--lz))}
+#liveOv .lvT.s2 b{background:#d9f5c6}#liveOv .lvT.s2.p3 b{background:#1f7a3d}
+/* w bitwie kamera gry stoi dalej i żołnierzy jest wielu — tabliczki mniejsze niż w zwykłym trybie */
+#liveOv.bitwa .lvT{--f:40px}#liveOv.bitwa .lvT.p1{--f:52px}#liveOv.bitwa .lvT.p2{--f:64px}#liveOv.bitwa .lvT.p3{--f:84px}
+#liveOv.bitwa .lvT b{font-size:13px;margin-top:-7px;padding:0 7px 1px}#liveOv.bitwa .lvT.p1 b{font-size:14px}#liveOv.bitwa .lvT.p2 b{font-size:15px}#liveOv.bitwa .lvT.p3 b{font-size:18px}
+#liveOv.pion.bitwa .lvT{--f:calc(40px*var(--lz))}#liveOv.pion.bitwa .lvT.p1{--f:calc(52px*var(--lz))}#liveOv.pion.bitwa .lvT.p2{--f:calc(64px*var(--lz))}#liveOv.pion.bitwa .lvT.p3{--f:calc(84px*var(--lz))}
+#liveOv.pion.bitwa .lvT b{font-size:calc(13px*var(--lz))}#liveOv.pion.bitwa .lvT.p1 b{font-size:calc(14px*var(--lz))}#liveOv.pion.bitwa .lvT.p2 b{font-size:calc(15px*var(--lz))}#liveOv.pion.bitwa .lvT.p3 b{font-size:calc(18px*var(--lz))}
 /* ramka na twarz nadającego (F6 = kamera komputera; pusta = miejsce na warstwę z kamerą w OBS) */
-#lvKam{position:absolute;right:14px;bottom:86px;aspect-ratio:4/3;overflow:hidden;background:#0e4a23;border:4px solid var(--k);border-radius:22px;
+#lvKam{pointer-events:auto;cursor:grab;touch-action:none;position:absolute;right:14px;bottom:86px;aspect-ratio:4/3;overflow:hidden;background:#0e4a23;border:4px solid var(--k);border-radius:22px;
   box-shadow:0 0 0 4px #fff,5px 8px 0 4px rgba(0,0,0,.4);transform:rotate(1.5deg)}
 #lvKam video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;transform:scaleX(-1);display:none}
 #lvKam.on video{display:block}
 #lvKam span{position:absolute;inset:0;display:grid;place-items:center;padding:8px;font-size:16px;line-height:1.35;text-align:center;white-space:pre-line;color:#fff;
   background:repeating-linear-gradient(135deg,rgba(255,255,255,.07) 0 14px,transparent 14px 28px);text-shadow:1px 1px 0 var(--k)}
 #lvKam.on span{display:none}
+#lvKam.ciag{cursor:grabbing;outline:3px dashed #ffd23e;outline-offset:4px}
 
