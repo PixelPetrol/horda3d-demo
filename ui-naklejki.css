@@ -354,6 +354,27 @@ body.ui-nk #mapGrid .mInfo span{color:#fff}
 #lvMega.m{background:#1f7a3d}#lvMega.c{background:#d2451e}#lvMega.a{background:#e0a526}
 #lvMega b{font-weight:400;color:#ffd23e}
 #liveOv:not(.bieg) #lvTab,#liveOv:not(.bieg) #lvMega{display:none}
+/* ── UKŁAD PIONOWY 9:16 (TikTok ogląda się pionowo): klasy `#liveOv.pion` i `body.live-pion` nadaje live/live.js, gdy okno
+   jest wyraźnie wyższe niż szersze. `--lg` / `--ld` = pasy zostawione interfejsowi TikToka u góry i na dole, `--lz` = skala
+   nakładki z szerokości okna, `--hs` = skala HUD gry. Od góry: HUD gry → wynik i AURA → hasło → pasek zdarzeń (4 linie). ── */
+/* elementy HUD mają `zoom:var(--hs)`, a zoom mnoży też przesunięcie — stąd dzielenie przez --hs */
+body.live-pion #hud > *:not(#wpns):not(#skl):not(#xpwrap){translate:0 calc(var(--lg)/var(--hs,1))}
+body.live-pion #wpns,body.live-pion #skl{translate:0 calc(-1*var(--ld)/var(--hs,1))}
+#liveOv.pion #lvWynik{left:27%;top:calc(var(--lg) + 84px*var(--hs,1));transform:translateX(-50%) rotate(-1.5deg) scale(var(--lz));transform-origin:50% 0}
+#liveOv.pion #lvAura{left:71%;top:calc(var(--lg) + 87px*var(--hs,1));transform:translateX(-50%) rotate(1.5deg) scale(var(--lz));transform-origin:50% 0}
+#liveOv.pion #lvHaslo{bottom:auto;top:calc(var(--lg) + 84px*var(--hs,1) + 46px*var(--lz));font-size:16px;transform:translateX(-50%) scale(var(--lz));transform-origin:50% 0}
+#liveOv.pion #lvPasek{top:calc(var(--lg) + 84px*var(--hs,1) + 92px*var(--lz));transform:scale(var(--lz));transform-origin:0 0}
+#liveOv.pion #lvPasek .lvL:nth-last-child(n+5){display:none}
+#liveOv.pion #lvMega{top:44%;font-size:22px;padding:6px 16px 6px 8px;transform:translate(-50%,-50%) scale(calc(.6*var(--lz)))}
+#liveOv.pion #lvMega.on{transform:translate(-50%,-50%) scale(var(--lz)) rotate(-2deg)}
+#liveOv.pion #lvMega .lvA.duzy{width:48px;height:48px;font-size:26px}
+#liveOv.pion #lvKam{right:12px;bottom:var(--ld);aspect-ratio:3/4}
+#liveOv.pion #lvKam span{font-size:calc(13px*var(--lz))}
+#liveOv.pion #lvStan{bottom:calc(var(--ld) - 26px)}
+#liveOv.pion .lvT{--f:calc(58px*var(--lz))}
+#liveOv.pion .lvT.p1{--f:calc(76px*var(--lz))}#liveOv.pion .lvT.p2{--f:calc(94px*var(--lz))}#liveOv.pion .lvT.p3{--f:calc(120px*var(--lz))}
+#liveOv.pion .lvT b{font-size:calc(16px*var(--lz))}#liveOv.pion .lvT.p1 b{font-size:calc(18px*var(--lz))}
+#liveOv.pion .lvT.p2 b{font-size:calc(20px*var(--lz))}#liveOv.pion .lvT.p3 b{font-size:calc(24px*var(--lz))}
 /* ramka na twarz nadającego (F6 = kamera komputera; pusta = miejsce na warstwę z kamerą w OBS) */
 #lvKam{position:absolute;right:14px;bottom:86px;aspect-ratio:4/3;overflow:hidden;background:#0e4a23;border:4px solid var(--k);border-radius:22px;
   box-shadow:0 0 0 4px #fff,5px 8px 0 4px rgba(0,0,0,.4);transform:rotate(1.5deg)}

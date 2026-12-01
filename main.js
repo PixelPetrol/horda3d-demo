@@ -646,6 +646,8 @@ function hudSkala() {
   let s = 1;
   const auto = m ? m[1] === 'auto' : NK;
   if ((m || NK) && mysz && innerWidth >= 1024 && innerHeight >= 560) s = auto ? innerHeight / 720 * 1.4 : (+m[1] || 1);
+  // tryb LIVE w pionowym oknie 9:16 (TikTok ogląda się pionowo): HUD rośnie z SZEROKOŚCIĄ okna, żeby był czytelny na telefonie widza
+  if (document.body && document.body.classList.contains('live') && innerHeight > innerWidth * 1.2) s = innerWidth / 560;
   s = Math.max(1, Math.min(2, s));
   // okna nie mogą wyjść poza ekran: Książka w pauzie ma do 860 px szerokości, a pauza z przyciskami ~510 px wysokości
   const okna = Math.max(1, Math.min(s, innerWidth / 900, innerHeight / 510));
@@ -9934,7 +9936,10 @@ function liveApi() {
 function initLive() {
   const m = location.search.match(/[?&]live=(1|sym)\b/);
   if (!m || !/^(localhost|127\.0\.0\.1|\[::1\])$/.test(location.hostname)) return;
-  import('./live/live.js?v=7').then(L => { L.start(liveApi(), { tylkoSym: m[1] === 'sym', debug: /[?&]debug=1/.test(location.search) }); LIVE = L; document.body.classList.add('live'); })
+  import('./live/live.js?v=8').then(L => {
+    document.body.classList.add('live'); hudSkala();   // klasa PRZED startem: w pionowym oknie HUD i nakładka liczą układ 9:16
+    L.start(liveApi(), { tylkoSym: m[1] === 'sym', debug: /[?&]debug=1/.test(location.search) }); LIVE = L;
+  })
     .catch(err => console.warn('tryb LIVE nie wystartował', err));
 }
 let K3D = null;
