@@ -9899,11 +9899,12 @@ function liveApi() {
     T, typy: LIVE_TYPY.filter(k => ENEMY_TYPES[k]),
     stan: () => (!G.running || G.over ? 0 : (G.paused || G.dying ? 2 : 1)),
     gracz: () => P.pos, wrogowie: () => G.enemies,
-    // `moc` (prezenty): { hp: mnożnik życia, skala: mnożnik wielkości } — wróg od prezentu jest większy i twardszy
+    // `moc` (prezenty): { hp: mnożnik życia, skala: mnożnik wielkości, cios: ile serc zabiera dotyk } — wróg od prezentu jest większy, twardszy i mocniej bije
     zrodz(typ, elita, moc) {
       if (liczZywych() >= MAX_WROGOW) return null;
       const e = spawnEnemy(typ, null, null, { elita: elita ? 'tak' : 'nie', skala: (moc && moc.skala) || 1 });
       if (e && moc && moc.hp > 1) { e.hp *= moc.hp; e.maxHp *= moc.hp; }
+      if (e && moc && moc.cios > 1) e.liveCios = Math.round(moc.cios);   // ile serc zabiera dotyk (zwykły wróg: zawsze 1)
       return e;
     },
     wybuch(x, z, r, mn) { novaRing(x, z, r); nova(x, z, r, mn * dmgAll()); G.shake = Math.max(G.shake, 0.12); },
@@ -9933,7 +9934,7 @@ function liveApi() {
 function initLive() {
   const m = location.search.match(/[?&]live=(1|sym)\b/);
   if (!m || !/^(localhost|127\.0\.0\.1|\[::1\])$/.test(location.hostname)) return;
-  import('./live/live.js?v=5').then(L => { L.start(liveApi(), { tylkoSym: m[1] === 'sym', debug: /[?&]debug=1/.test(location.search) }); LIVE = L; document.body.classList.add('live'); })
+  import('./live/live.js?v=7').then(L => { L.start(liveApi(), { tylkoSym: m[1] === 'sym', debug: /[?&]debug=1/.test(location.search) }); LIVE = L; document.body.classList.add('live'); })
     .catch(err => console.warn('tryb LIVE nie wystartował', err));
 }
 let K3D = null;
@@ -11180,7 +11181,8 @@ function ranGracza(_sila, zr = 'inne', o = {}) {
     novaRing(P.pos.x, P.pos.z, 2);
     return false;
   }
-  const ile = HP_SERCA;                            // zawsze dokładnie 1 serce
+  // zawsze dokładnie 1 serce — jedyny wyjątek: wróg z prezentu w trybie LIVE (`o.serca`, parametr `cios` w live/live.js)
+  const ile = HP_SERCA * Math.max(1, o.serca | 0);
   P.hp -= ile;
   // `o.nietyk` (regał 1,1 s) może nietykalność tylko WYDŁUŻYĆ — w łagodnym biegu (2 s) nie skraca jej trybowi
   P.iframes = Math.max(o.nietyk || 0, G.lagodny ? CFG_BIEG.trybLagodny.nietyk : CFG_BIEG.nietyk);
@@ -11188,7 +11190,7 @@ function ranGracza(_sila, zr = 'inne', o = {}) {
   AUDIO.sfx('hurt');
   const v = document.getElementById('vign');
   v.style.opacity = 1; setTimeout(() => { if (!G.dying) v.style.opacity = 0; }, 180);
-  dmgPop(P.pos.x, P.y + 0.4, P.pos.z, '-1', '#ff4a4a', 1.1, 'wazny');   // ważny: limit napisów w tłoku go nie zjada
+  dmgPop(P.pos.x, P.y + 0.4, P.pos.z, '-' + ile, '#ff4a4a', ile > 1 ? 1.6 : 1.1, 'wazny');   // ważny: limit napisów w tłoku go nie zjada
   G.ostatniCios = zr;
   G.obrazeniaOd[zr] = (G.obrazeniaOd[zr] || 0) + ile;
   if (playerBB && playerBB.is3D) playerBB.t3.ustawStan('oberwal');   // Czekotubka: warstwa „oberwał" (sprężyna, mina auć)
@@ -13867,7 +13869,7 @@ function update(dt) {
       // kontakt = 1 serce (ranGracza ignoruje siłę; decyzja 25.09 „1 uderzenie = 1 serce")
       const ile = HP_SERCA;
       // kontakt kaprala ma własny klucz ('kapral3-dotyk'): 'kapral3' to jego sztuczka (szarża) — „Zabił cię" je rozróżnia
-      if (ranGracza(ile, e.don ? 'don' : e.kapral ? 'kapral' + e.kapral + '-dotyk' : e.type) && tarcza) {   // TARCZA PILARSKA wyrzuca gracza z zasięgu
+      if (ranGracza(ile, e.don ? 'don' : e.kapral ? 'kapral' + e.kapral + '-dotyk' : e.type, e.liveCios > 1 ? { serca: e.liveCios } : undefined) && tarcza) {   // TARCZA PILARSKA wyrzuca gracza z zasięgu
         const kx = P.pos.x - e.pos.x, kz = P.pos.z - e.pos.z, kl = Math.hypot(kx, kz) || 1;
         P.kbx = kx / kl * LOLLINI_ODRZUT; P.kbz = kz / kl * LOLLINI_ODRZUT;
         G.shake = 0.5;
