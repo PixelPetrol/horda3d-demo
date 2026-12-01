@@ -365,7 +365,7 @@ body.live-pion #wpns,body.live-pion #skl{translate:0 calc(-1*var(--ld)/var(--hs,
 #liveOv.pion #lvWynik{left:27%;top:calc(var(--lg) + 84px*var(--hs,1));transform:translateX(-50%) rotate(-1.5deg) scale(var(--lz));transform-origin:50% 0}
 #liveOv.pion #lvAura{left:71%;top:calc(var(--lg) + 87px*var(--hs,1));transform:translateX(-50%) rotate(1.5deg) scale(var(--lz));transform-origin:50% 0}
 #liveOv.pion #lvHaslo{bottom:auto;top:calc(var(--lg) + 84px*var(--hs,1) + 46px*var(--lz));font-size:16px;transform:translateX(-50%) scale(var(--lz));transform-origin:50% 0}
-#liveOv.pion #lvPasek{top:calc(var(--lg) + 84px*var(--hs,1) + 92px*var(--lz));transform:scale(var(--lz));transform-origin:0 0}
+#liveOv.pion #lvPasek{top:calc(var(--lg) + 84px*var(--hs,1) + 92px*var(--lz));width:calc(var(--lpw,396px)/var(--lz));transform:scale(var(--lz));transform-origin:0 0}
 #liveOv.pion #lvPasek .lvL:nth-last-child(n+5){display:none}
 #liveOv.pion #lvMega{top:44%;font-size:22px;padding:6px 16px 6px 8px;transform:translate(-50%,-50%) scale(calc(.6*var(--lz)))}
 #liveOv.pion #lvMega.on{transform:translate(-50%,-50%) scale(var(--lz)) rotate(-2deg)}
