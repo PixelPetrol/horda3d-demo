@@ -9894,12 +9894,18 @@ const POPCORN_SKALA = 1.5;                             // model ~0,28 j. × 1,5 
 let LIVE = null;
 const LIVE_TYPY = ['chipsetti', 'gummini', 'friesetti', 'marshmallini'];
 function liveApi() {
-  const v = new THREE.Vector3();
+  const v = new THREE.Vector3(), gora = new THREE.Vector3();
   return {
     T, typy: LIVE_TYPY.filter(k => ENEMY_TYPES[k]),
     stan: () => (!G.running || G.over ? 0 : (G.paused || G.dying ? 2 : 1)),
     gracz: () => P.pos, wrogowie: () => G.enemies,
-    zrodz: (typ, elita) => (liczZywych() >= MAX_WROGOW ? null : spawnEnemy(typ, null, null, { elita: elita ? 'tak' : 'nie' })),
+    // `moc` (prezenty): { hp: mnożnik życia, skala: mnożnik wielkości } — wróg od prezentu jest większy i twardszy
+    zrodz(typ, elita, moc) {
+      if (liczZywych() >= MAX_WROGOW) return null;
+      const e = spawnEnemy(typ, null, null, { elita: elita ? 'tak' : 'nie', skala: (moc && moc.skala) || 1 });
+      if (e && moc && moc.hp > 1) { e.hp *= moc.hp; e.maxHp *= moc.hp; }
+      return e;
+    },
     wybuch(x, z, r, mn) { novaRing(x, z, r); nova(x, z, r, mn * dmgAll()); G.shake = Math.max(G.shake, 0.12); },
     ulecz(n) { P.hp = Math.min(P.maxHp, P.hp + HP_SERCA * n); drawHearts(); },
     pelneZycie() { P.hp = P.maxHp; drawHearts(); },
@@ -9910,16 +9916,24 @@ function liveApi() {
       return naj ? naj.pos : null;
     },
     ekran(e, out) {
-      v.set(e.pos.x, (e.ty || 0) + 2.3 * (e.T.scale || 1), e.pos.z).project(camera);
-      if (v.z > 1 || Math.abs(v.x) > 1.05 || Math.abs(v.y) > 1.05) return false;
-      out.x = (v.x + 1) / 2 * innerWidth; out.y = (1 - v.y) / 2 * innerHeight; return true;
+      // punkt nad głową. Billboard jest POCHYLONY do kamery, a jego klatka ma puste marginesy: początek siatki leży pod
+      // ziemią (`footY` < 0), stopy są `-footY` wzdłuż osi obrazka, a sama postać zajmuje ok. 0,4 wysokości klatki.
+      // Punkt „prosto w górę" (pierwsza wersja) wypadał nawet 200 px nad głową dużego wroga.
+      // `out` wypełniamy ZAWSZE — tabliczka prezentu, którego wróg jest poza kadrem, czeka przy krawędzi ekranu.
+      const bb = e.bb, m = bb && bb.mesh;
+      if (m && bb.footY != null) v.copy(m.position).addScaledVector(gora.set(0, 1, 0).applyQuaternion(m.quaternion), -bb.footY + bb.h * 0.46);
+      else v.set(e.pos.x, (e.ty || 0) + 2.3 * (e.T.scale || 1), e.pos.z);
+      v.project(camera);
+      const wKadrze = !(v.z > 1 || Math.abs(v.x) > 1.05 || Math.abs(v.y) > 1.05);
+      if (v.z > 1) { const k = -2 / Math.max(0.01, Math.abs(v.x), Math.abs(v.y)); v.x *= k; v.y *= k; }   // za kamerą: rzut jest odbity
+      out.x = (v.x + 1) / 2 * innerWidth; out.y = (1 - v.y) / 2 * innerHeight; return wKadrze;
     },
   };
 }
 function initLive() {
   const m = location.search.match(/[?&]live=(1|sym)\b/);
   if (!m || !/^(localhost|127\.0\.0\.1|\[::1\])$/.test(location.hostname)) return;
-  import('./live/live.js?v=1').then(L => { L.start(liveApi(), { tylkoSym: m[1] === 'sym', debug: /[?&]debug=1/.test(location.search) }); LIVE = L; document.body.classList.add('live'); })
+  import('./live/live.js?v=5').then(L => { L.start(liveApi(), { tylkoSym: m[1] === 'sym', debug: /[?&]debug=1/.test(location.search) }); LIVE = L; document.body.classList.add('live'); })
     .catch(err => console.warn('tryb LIVE nie wystartował', err));
 }
 let K3D = null;

@@ -322,14 +322,30 @@ body.ui-nk #mapGrid .mInfo span{color:#fff}
 #liveOv .lvL.stary{opacity:.45}
 @keyframes lvWjazd{from{transform:translateX(-40px);opacity:0}to{transform:none;opacity:1}}
 #lvTab{position:absolute;left:0;top:0}
-#liveOv .lvT{position:absolute;left:0;top:0;display:flex;align-items:center;gap:5px;padding:2px 9px 2px 3px;font-size:15px;color:var(--k);white-space:nowrap;
-  background:#ffe2d2;border:2px solid var(--k);border-radius:18px;box-shadow:0 0 0 2px #fff,2px 4px 0 2px rgba(0,0,0,.35);will-change:transform}
-#liveOv .lvT .lvA{width:26px;height:26px;font-size:15px}
-#liveOv .lvT.elita{background:#ecdcff;box-shadow:0 0 0 2px #7a3fd6,0 0 0 4px #fff,2px 4px 0 4px rgba(0,0,0,.35)}
-#liveOv .lvT b{font-weight:400}
+/* 01.12 (wieczór): tabliczka nad wrogiem widza = DUŻE zdjęcie + nick pod spodem (życzenie właściciela); p1–p3 = wróg z prezentu
+   (większe zdjęcie, złota obwódka, w rogu obrazek prezentu); `.zza` = wróg jeszcze poza kadrem, tabliczka czeka przy krawędzi */
+#liveOv .lvT{position:absolute;left:0;top:0;--f:58px;display:flex;flex-direction:column;align-items:center;white-space:nowrap;color:var(--k);will-change:transform}
+#liveOv .lvT .lvF{position:relative;display:block;animation:lvPyk .3s cubic-bezier(.2,1.7,.5,1) both}
+#liveOv .lvT .lvA{width:var(--f);height:var(--f);font-size:calc(var(--f)*.55);border-width:3px;box-shadow:0 0 0 3px #fff,3px 5px 0 3px rgba(0,0,0,.35)}
+#liveOv .lvT b{position:relative;margin-top:-9px;padding:1px 10px 2px;font-weight:400;font-size:16px;background:#ffe2d2;border:2px solid var(--k);border-radius:14px;
+  box-shadow:0 0 0 2px #fff,2px 3px 0 2px rgba(0,0,0,.35)}
+#liveOv .lvT::after{content:'';width:0;height:0;margin-top:3px;border:7px solid transparent;border-top:9px solid #fff;border-bottom:0;filter:drop-shadow(0 2px 0 rgba(0,0,0,.45))}
+#liveOv .lvT.p1{--f:76px}#liveOv .lvT.p2{--f:94px}#liveOv .lvT.p3{--f:120px}
+#liveOv .lvT.p1 .lvA,#liveOv .lvT.p2 .lvA,#liveOv .lvT.p3 .lvA{border-width:4px;box-shadow:0 0 0 4px #ffd23e,0 0 0 6px var(--k),4px 7px 0 6px rgba(0,0,0,.38)}
+#liveOv .lvT.p1 b{font-size:18px;background:#ffd23e}
+#liveOv .lvT.p2 b{font-size:20px;background:#ecdcff;box-shadow:0 0 0 2px #7a3fd6,0 0 0 4px #fff,2px 4px 0 4px rgba(0,0,0,.35)}
+#liveOv .lvT.p3 b{font-size:24px;padding:2px 14px 3px;color:#fff;background:#d2451e;text-shadow:1px 1px 0 var(--k),-1px 1px 0 var(--k),1px -1px 0 var(--k),-1px -1px 0 var(--k)}
+#liveOv .lvT.p3 .lvF{animation:lvPyk .3s cubic-bezier(.2,1.7,.5,1) both,lvBuja 1.1s ease-in-out .3s infinite}
+#liveOv .lvG{position:absolute;right:-14px;top:-10px;display:grid;place-items:center;width:calc(var(--f)*.46);height:calc(var(--f)*.46);overflow:hidden;
+  font-size:calc(var(--f)*.3);line-height:1;background:#fff;border:3px solid var(--k);border-radius:50%;box-shadow:2px 3px 0 rgba(0,0,0,.35);transform:rotate(12deg)}
+#liveOv .lvG img{width:100%;height:100%;object-fit:contain;display:block}
+#liveOv .lvT.zza{opacity:.92}
+#liveOv .lvT.zza::after{display:none}
+@keyframes lvPyk{from{transform:scale(.2)}to{transform:none}}
+@keyframes lvBuja{50%{transform:scale(1.08) rotate(-3deg)}}
 #lvHaslo{position:absolute;left:50%;bottom:12px;transform:translateX(-50%);padding:4px 16px 5px;font-size:18px;color:#fff;white-space:nowrap;
   background:#1f7a3d;border:3px solid var(--k);border-radius:16px;box-shadow:var(--c);text-shadow:1px 1px 0 var(--k)}
-#lvStan{position:absolute;right:12px;bottom:12px;padding:2px 10px 3px;font-size:13px;color:#fff;background:rgba(27,27,34,.78);border-radius:10px}
+#lvStan{position:absolute;right:12px;bottom:52px;padding:2px 10px 3px;font-size:13px;color:#fff;background:rgba(27,27,34,.78);border-radius:10px}
 #lvStan.ok{color:#9adf58}
 #lvMega{position:absolute;left:50%;top:24%;transform:translate(-50%,-50%) scale(.6);display:flex;align-items:center;gap:12px;padding:8px 22px 8px 10px;
   font-size:30px;color:#fff;white-space:nowrap;border:4px solid var(--k);border-radius:26px;box-shadow:0 0 0 4px #fff,6px 9px 0 4px rgba(0,0,0,.4);
