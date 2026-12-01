@@ -468,6 +468,17 @@ const KAWA_URL = 'https://buycoffee.to/piotr.korona';   // ten sam link co w K-O
 // „Bez reklam") — prośba o kawę TYLKO w wersji web. Dziś apki nie ma, więc zawsze false; w buildzie Capacitora
 // `window.Capacitor.isNativePlatform()` zwróci true i prośba zniknie bez zmian w kodzie.
 const JEST_APKA = !!(window.Capacitor && typeof window.Capacitor.isNativePlatform === 'function' && window.Capacitor.isNativePlatform());
+// 01.12 APLIKACJA NA ANDROIDA: systemowy przycisk „wstecz" działa jak Esc (pauza w biegu, zamknięcie panelu w menu) —
+// bez tego WebView cofałby historię albo zamykał grę w środku biegu. Wtyczka @capacitor/app jest tylko w aplikacji.
+if (JEST_APKA) {
+  try {
+    const App = window.Capacitor.Plugins && window.Capacitor.Plugins.App;
+    if (App && App.addListener) App.addListener('backButton', () => {
+      window.dispatchEvent(new KeyboardEvent('keydown', { code: 'Escape', key: 'Escape', bubbles: true }));
+      window.dispatchEvent(new KeyboardEvent('keyup', { code: 'Escape', key: 'Escape', bubbles: true }));
+    });
+  } catch (e) { /* brak wtyczki — zostaje domyślne zachowanie systemu */ }
+}
 {
   const k = document.getElementById('kawaBtn');
   if (k) {
@@ -5347,7 +5358,7 @@ const BEET_LECZ_CD = 5.0;                         // s między sercami z wysysan
 // AWANS CO 3 (29.09): automatyczne wzmocnienie za każdy awans (P.awAuto = liczba awansów w biegu; CFG_TRUDNOSC.*.awans)
 const awansDmg  = () => 1 + trudn().awans.dmg * wzrost() * (P.awAuto || 0);
 const awansTempo = () => 1 + trudn().awans.tempo * wzrost() * (P.awAuto || 0);
-const dmgAll  = () => CHARS[charKey].dmg * (1 + 0.10 * META.up.dmg) * Math.pow(1.15, U('moc')) * (1 + 0.03 * (P.repeat.sol || 0)) * (G.buff.key === 'dmg' ? 2 : 1) * rangaDmg() * awansDmg();   // Ciśnienie Beetina bez bonusu obrażeń (24.09; było 1.25 → 1.20)
+const dmgAll  = () => CHARS[charKey].dmg * (1 + 0.10 * META.up.dmg) * Math.pow(1.15, U('moc')) * (1 + 0.03 * (P.repeat.sol || 0)) * (G.buff.key === 'dmg' ? 2 : 1) * (G.liveAura > 0 ? 1.5 : 1) * rangaDmg() * awansDmg();   // Ciśnienie Beetina bez bonusu obrażeń (24.09; było 1.25 → 1.20)
 const fireMul = () => Math.pow(1.12, U('tempo')) * (1 + 0.03 * (P.repeat.oliwa || 0)) * rangaFire() * awansTempo();
 // clamp 0.75: pasyw daje najwyżej 0.50, ale „Pieprz Nonny” jest bez limitu i bez
 // tego setny poziom oznaczałby krytyk na 100% (crit ×3 przestaje być zdarzeniem).
@@ -9874,6 +9885,43 @@ function obrocPizze(mesh, kat) {
 // Wylot lufy z modelu jest rzutowany na ekran i podstawiany pod `_wylotNdc` — ziarna lecą z prawdziwego wylotu.
 // `?karabin=2d` zostawia dawną nakładkę (do porównań).
 const POPCORN_SKALA = 1.5;                             // model ~0,28 j. × 1,5 (przy 1,0 popcorn ginął w trawie już 10 j. od lufy)
+// ============================== TRYB TIKTOK LIVE (01.12.2026, live/live.js) ==============================
+// Właściciel: integracja z TikTokiem za reakcje, komentarze i prezenty, z nickami i zdjęciami widzów. Moduł ładuje się
+// TYLKO z adresu lokalnego (transmisję nadaje się z komputera) i tylko z `?live=1` (TikFinity + symulator pod F7) albo
+// `?live=sym` (sam symulator). Publiczna strona demo go nie wczytuje — https i tak nie połączy się z ws://localhost.
+// Folder live/ NIE wchodzi do wydań (demo, itch, Android — listy plików w skryptach go nie mają).
+// Cała logika i opis są w live/live.js; tu jest tylko most do gry (`liveApi`) i wywołanie w pętli.
+let LIVE = null;
+const LIVE_TYPY = ['chipsetti', 'gummini', 'friesetti', 'marshmallini'];
+function liveApi() {
+  const v = new THREE.Vector3();
+  return {
+    T, typy: LIVE_TYPY.filter(k => ENEMY_TYPES[k]),
+    stan: () => (!G.running || G.over ? 0 : (G.paused || G.dying ? 2 : 1)),
+    gracz: () => P.pos, wrogowie: () => G.enemies,
+    zrodz: (typ, elita) => (liczZywych() >= MAX_WROGOW ? null : spawnEnemy(typ, null, null, { elita: elita ? 'tak' : 'nie' })),
+    wybuch(x, z, r, mn) { novaRing(x, z, r); nova(x, z, r, mn * dmgAll()); G.shake = Math.max(G.shake, 0.12); },
+    ulecz(n) { P.hp = Math.min(P.maxHp, P.hp + HP_SERCA * n); drawHearts(); },
+    pelneZycie() { P.hp = P.maxHp; drawHearts(); },
+    aura(sek) { G.liveAura = sek; G.vacuum = Math.max(G.vacuum, sek); },
+    najgestsze() {                                  // wróg najbliżej gracza = tam pestka pomaga najbardziej
+      let naj = null, d2 = 14 * 14;
+      for (const e of G.enemies) { if (e.dying) continue; const dx = e.pos.x - P.pos.x, dz = e.pos.z - P.pos.z, d = dx * dx + dz * dz; if (d < d2) { d2 = d; naj = e; } }
+      return naj ? naj.pos : null;
+    },
+    ekran(e, out) {
+      v.set(e.pos.x, (e.ty || 0) + 2.3 * (e.T.scale || 1), e.pos.z).project(camera);
+      if (v.z > 1 || Math.abs(v.x) > 1.05 || Math.abs(v.y) > 1.05) return false;
+      out.x = (v.x + 1) / 2 * innerWidth; out.y = (1 - v.y) / 2 * innerHeight; return true;
+    },
+  };
+}
+function initLive() {
+  const m = location.search.match(/[?&]live=(1|sym)\b/);
+  if (!m || !/^(localhost|127\.0\.0\.1|\[::1\])$/.test(location.hostname)) return;
+  import('./live/live.js?v=1').then(L => { L.start(liveApi(), { tylkoSym: m[1] === 'sym', debug: /[?&]debug=1/.test(location.search) }); LIVE = L; document.body.classList.add('live'); })
+    .catch(err => console.warn('tryb LIVE nie wystartował', err));
+}
 let K3D = null;
 function initKarabin3D() {
   if (/[?&]karabin=2d/.test(location.search)) return;
@@ -14075,6 +14123,7 @@ function update(dt) {
     if (G.buff.t <= 0) { G.buff = { key: null, t: 0 }; document.getElementById('buff').style.opacity = 0; }
   }
   if (G.vacuum > 0) G.vacuum -= dt;
+  if (G.liveAura > 0) G.liveAura -= dt;            // 01.12 tryb LIVE: AURA z serduszek widzów (obrażenia ×1,5)
 
   // ---- pierścienie fal ----
   for (let i = G.rings.length - 1; i >= 0; i--) {
@@ -14813,7 +14862,8 @@ function clearWorld() {
   G.puffs = []; G.hitstop = 0; G.padajace = []; G.turrets = []; G.pestki = []; G.kielki = []; G.seria = [];
   G.karabinPoc = []; G.gluty = []; G.kaluze = [];
   G.streak = 0; G.streakT = -9;
-  G.vacuum = 0; G.buff = { key: null, t: 0 };
+  G.vacuum = 0; G.buff = { key: null, t: 0 }; G.liveAura = 0;
+  if (LIVE) LIVE.nowyBieg();                       // tryb LIVE: tabliczki widzów i kolejka od zera
   pasy(false);                                     // E1-bieg K8: pasy kinowe z 9:58 (wyjście do menu przed 10:02)
   document.getElementById('bossHp').classList.remove('on');
   document.getElementById('bossOv').classList.remove('on');
@@ -14930,6 +14980,7 @@ function loop() {
     _menuRnd = 0;
     try { klatkaKarabin3D(dt); renderer.render(scene, camera); rysujKarabin3D(); } catch (err) { console.error(err); }
   }
+  if (LIVE) { try { LIVE.klatka(dt); } catch (err) { console.error(err); } }   // tryb LIVE: kolejka zdarzeń i tabliczki widzów
   // 01.10: znaczniki skrzyń PO renderze — render przeliczył macierze kamery ustawionej w update() (bez drugiego
   // updateMatrixWorld); zmiany DOM z tego samego wywołania rAF trafiają do tej samej klatki
   try { updateZnaczniki(dt); } catch (err) { console.error(err); }
@@ -15661,6 +15712,7 @@ if (loadTip) {
   await ladowanie(T('Ukrywanie skrzyń…', 'Hiding the crates…'));
   initSkrzynie3D();         // 30.09: modele skrzyń, kufrów i garnka (liczone z kodu, raz) + efekty
   initKarabin3D();          // 28.11: karabin Nonny 3D w widoku z pierwszej osoby (osobna scena, drugi przebieg)
+  initLive();               // 01.12: tryb TikTok LIVE (tylko lokalnie i tylko z ?live=1 / ?live=sym)
   initZnaczniki();          // 01.10: znaczniki skrzyń w HUD (pula DOM, ikony v2)
   spawnChests(9);
   await ladowanie(T('Stawianie garnków Nonny…', "Setting out Nonna's pots…"));
@@ -15906,6 +15958,7 @@ if (loadTip) {
     updateTrample,
     render() { klatkaKarabin3D(0); renderer.render(scene, camera); rysujKarabin3D(); },
     get K3D() { return K3D; },                       // 28.11: karabin 3D (scena, części) do podglądu w DEV
+    get LIVE() { return LIVE; },                     // 01.12: moduł trybu LIVE (klatka, zdarzenia) do testów w DEV
     PAD, pollPads, get camYaw() { return camYaw; }, set camYaw(v) { camYaw = +v || 0; }, get gpSel() { return gpSel; },
     get mapKey() { return mapKey; },                       // 30.09 (modele łąk): zrzuty z kamery gry pod zadanym kątem
     padGlyph, padRodzina, padWibruj, navItems, topOverlay, renderSterowanie,
