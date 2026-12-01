@@ -299,6 +299,8 @@ body.ui-nk #mapGrid .mInfo span{color:#fff}
 #liveOv{position:fixed;inset:0;z-index:8;pointer-events:none;font-family:'Pixel','Courier New',monospace;
   --k:#1b1b22;--c:0 0 0 2px #fff,3px 5px 0 2px rgba(0,0,0,.38)}
 #liveOv.ukryte{display:none}
+/* F9 PANIKA (jak w WOMB INVADERS): znikają wszystkie nicki, zdjęcia i pasek zdarzeń; wynik, AURA i twarz nadającego zostają */
+#liveOv.panika #lvTab,#liveOv.panika #lvPasek,#liveOv.panika #lvMega{display:none}
 #liveOv .lvA{flex:none;display:inline-grid;place-items:center;width:30px;height:30px;overflow:hidden;border:2px solid var(--k);border-radius:50%;
   background:var(--lvk,#888);color:#fff;font-size:18px;line-height:1;text-shadow:1px 1px 0 var(--k)}
 #liveOv .lvA img{width:100%;height:100%;object-fit:cover;display:block}
@@ -368,9 +370,10 @@ body.live-pion #wpns,body.live-pion #skl{translate:0 calc(-1*var(--ld)/var(--hs,
 #liveOv.pion #lvMega{top:44%;font-size:22px;padding:6px 16px 6px 8px;transform:translate(-50%,-50%) scale(calc(.6*var(--lz)))}
 #liveOv.pion #lvMega.on{transform:translate(-50%,-50%) scale(var(--lz)) rotate(-2deg)}
 #liveOv.pion #lvMega .lvA.duzy{width:48px;height:48px;font-size:26px}
-#liveOv.pion #lvKam{right:12px;bottom:var(--ld);aspect-ratio:3/4}
+/* twarz nadającego WYSOKO (uwaga właściciela): po prawej, na wysokości paska zdarzeń — dół ekranu zasłania u widza czat TikToka */
+#liveOv.pion #lvKam{right:12px;bottom:auto;top:calc(var(--lg) + 84px*var(--hs,1) + 94px*var(--lz));aspect-ratio:3/4}
 #liveOv.pion #lvKam span{font-size:calc(13px*var(--lz))}
-#liveOv.pion #lvStan{bottom:calc(var(--ld) - 26px)}
+#liveOv.pion #lvStan{bottom:calc(var(--ld) + 6px)}
 #liveOv.pion .lvT{--f:calc(58px*var(--lz))}
 #liveOv.pion .lvT.p1{--f:calc(76px*var(--lz))}#liveOv.pion .lvT.p2{--f:calc(94px*var(--lz))}#liveOv.pion .lvT.p3{--f:calc(120px*var(--lz))}
 #liveOv.pion .lvT b{font-size:calc(16px*var(--lz))}#liveOv.pion .lvT.p1 b{font-size:calc(18px*var(--lz))}
