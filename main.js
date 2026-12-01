@@ -9965,7 +9965,7 @@ function liveApi() {
 function initLive() {
   const m = location.search.match(/[?&]live=(1|sym)\b/);
   if (!m || !/^(localhost|127\.0\.0\.1|\[::1\])$/.test(location.hostname)) return;
-  import('./live/live.js?v=15').then(L => {
+  import('./live/live.js?v=16').then(L => {
     document.body.classList.add('live'); hudSkala();   // klasa PRZED startem: w pionowym oknie HUD i nakładka liczą układ 9:16
     L.start(liveApi(), { tylkoSym: m[1] === 'sym', debug: /[?&]debug=1/.test(location.search), bitwa: /[?&]tryb=bitwa\b/.test(location.search) }); LIVE = L;
   })

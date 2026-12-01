@@ -301,6 +301,9 @@ body.ui-nk #mapGrid .mInfo span{color:#fff}
 #liveOv.ukryte{display:none}
 /* F9 PANIKA (jak w WOMB INVADERS): znikają wszystkie nicki, zdjęcia i pasek zdarzeń; wynik, AURA i twarz nadającego zostają */
 #liveOv.panika #lvTab,#liveOv.panika #lvPasek,#liveOv.panika #lvMega{display:none}
+/* ustawienia z panelu mostu: pasek zdarzeń wyłączony; twarz po lewej w pionie = pasek zdarzeń przechodzi na prawą stronę */
+#liveOv.bezPaska #lvPasek{display:none}
+#liveOv.pion.pasekP #lvPasek{left:auto;right:10px;align-items:flex-end;transform-origin:100% 0}
 #liveOv .lvA{flex:none;display:inline-grid;place-items:center;width:30px;height:30px;overflow:hidden;border:2px solid var(--k);border-radius:50%;
   background:var(--lvk,#888);color:#fff;font-size:18px;line-height:1;text-shadow:1px 1px 0 var(--k)}
 #liveOv .lvA img{width:100%;height:100%;object-fit:cover;display:block}
@@ -315,7 +318,7 @@ body.ui-nk #mapGrid .mInfo span{color:#fff}
 #lvAura span{position:absolute;inset:0;display:grid;place-items:center;font-size:16px;color:#fff;text-shadow:1px 1px 0 var(--k),-1px 1px 0 var(--k),1px -1px 0 var(--k),-1px -1px 0 var(--k)}
 #lvAura.on{animation:lvAura .4s steps(2) infinite}
 @keyframes lvAura{50%{filter:brightness(1.3)}}
-#lvPasek{position:absolute;left:10px;top:150px;width:330px;display:flex;flex-direction:column;gap:7px}
+#lvPasek{position:absolute;left:10px;top:var(--pt,150px);width:330px;display:flex;flex-direction:column;gap:7px}
 #liveOv .lvL{display:flex;align-items:center;gap:7px;width:max-content;max-width:100%;padding:3px 12px 3px 4px;font-size:16px;color:var(--k);
   background:#fff;border:3px solid var(--k);border-radius:20px;box-shadow:var(--c);animation:lvWjazd .25s cubic-bezier(.2,1.4,.5,1) both;transition:opacity .6s}
 #liveOv .lvL b{font-weight:400;color:#1c5fb0;white-space:nowrap}
