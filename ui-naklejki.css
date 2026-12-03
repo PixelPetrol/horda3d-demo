@@ -419,3 +419,39 @@ body.live-bitwa #hud,body.live-bitwa #devHud{display:none !important}
 #lvKam.on span{display:none}
 #lvKam.ciag{cursor:grabbing;outline:3px dashed #ffd23e;outline-offset:4px}
 
+
+/* ═════════════ TRYB „STRZELNICA NONNY" (próbka 03.12.2026) ═════════════
+   Paski życia nad przekąskami (main.js: rysujPaskiStrzelnicy) i schowany licznik czasu / żyć trybu karabinu (tu karabin jest na cały bieg). */
+body.strzelnica #fpsHud{display:none}
+#strzPaski{position:fixed;inset:0;z-index:6;pointer-events:none}
+#strzPaski .strzP{position:absolute;left:0;top:0;width:64px;height:10px;overflow:hidden;background:#3a1d16;border:2px solid #1b1b22;border-radius:6px;
+  box-shadow:0 0 0 2px #fff,1px 2px 0 2px rgba(0,0,0,.3);will-change:transform}
+#strzPaski .strzP i{position:absolute;left:0;top:0;bottom:0;background:#e2622b;transition:width .12s}
+#strzPaski .strzP.elita{width:84px;height:12px}#strzPaski .strzP.elita i{background:#9a5ce0}
+/* 03.12 uwaga właściciela do próbki: „większe zdjęcia i automatycznie ukryj czat" — w strzelnicy z widzami zdjęcia nad przekąskami
+   są ok. 1,5× większe, a pasek zdarzeń (czat) chowa się sam; wielki napis przy prezencie i licznik zostają */
+body.strzelnica #liveOv .lvT{--f:88px}body.strzelnica #liveOv .lvT.mini{--f:56px}
+body.strzelnica #liveOv .lvT.p1{--f:112px}body.strzelnica #liveOv .lvT.p2{--f:136px}body.strzelnica #liveOv .lvT.p3{--f:168px}
+body.strzelnica #liveOv .lvT b{font-size:20px}body.strzelnica #liveOv .lvT.p3 b{font-size:28px}
+body.strzelnica #liveOv.pion .lvT{--f:calc(88px*var(--lz))}body.strzelnica #liveOv.pion .lvT.mini{--f:calc(56px*var(--lz))}
+body.strzelnica #liveOv.pion .lvT.p1{--f:calc(112px*var(--lz))}body.strzelnica #liveOv.pion .lvT.p2{--f:calc(136px*var(--lz))}body.strzelnica #liveOv.pion .lvT.p3{--f:calc(168px*var(--lz))}
+body.strzelnica #liveOv.pion .lvT b{font-size:calc(20px*var(--lz))}
+body.strzelnica #lvPasek{display:none}
+#strzPaski .strzP{z-index:1}
+
+/* tabliczka TRYB w menu (obok mapy; na wąskim ekranie nad nią): ZWYKŁY — zielona; STRZELNICA — pomarańczowa */
+body.ui-nk #warzywniak #wWybor,body.ui-nk #warzywniak.w-pcx #wWybor{height:auto;align-items:center;gap:calc(var(--p)*8)}
+/* wąski ekran (telefon pionowo): obok siebie się nie mieszczą — TRYB nad MAPĄ */
+@media (max-width:560px){body.ui-nk #warzywniak #wWybor{flex-direction:column;align-items:flex-end}}
+#warzywniak #heroTryb,#warzywniak #heroMapa{flex-shrink:0}
+#warzywniak #heroTryb{display:flex;align-items:center;gap:calc(var(--p)*6);height:calc(var(--p)*30);min-height:0;white-space:nowrap;padding:0 calc(var(--p)*10);margin:0;border:0;cursor:pointer;
+  font-family:inherit;font-size:calc(var(--p)*14);color:#fff;background:var(--nk-ziel,#1f7a3d);border-radius:calc(var(--p)*18);box-shadow:var(--nk-cp);transform:rotate(-1deg)}
+#warzywniak #heroTryb[hidden]{display:none}
+#warzywniak #heroTryb .k{color:#c8f0a0;font-size:calc(var(--p)*11.5)}
+#warzywniak #heroTryb b{font-weight:400}
+#warzywniak #heroTryb img{width:var(--ik24);height:var(--ik24)}
+#warzywniak #heroTryb.strz{background:#d2451e}#warzywniak #heroTryb.strz .k{color:#ffd9b8}
+#warzywniak #heroTryb:active{transform:rotate(-1deg) translateY(2px)}
+#warzywniak.w-pcx #heroTryb{height:calc(var(--p)*34);font-size:calc(var(--p)*16)}
+#warzywniak.w-pcx #heroTryb .k{font-size:calc(var(--p)*13)}
+#warzywniak.w-pcx #heroTryb img{width:var(--ik36);height:var(--ik36)}

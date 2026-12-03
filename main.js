@@ -4434,6 +4434,16 @@ function renderPick() {
     if (m0 != null) { const el = mp.querySelector(`[data-m="${m0}"]`); if (el) gpMark(el); }
     menuGlifyOdswiez();
   }
+  // TABLICZKA TRYBU (03.12, „dobra, wpinaj" — Strzelnica Nonny po próbce): ZWYKŁY ⇄ STRZELNICA, klik przełącza, wybór w zapisie
+  const tr = document.getElementById('heroTryb');
+  if (tr) {
+    const st = META.ui.tryb === 'strzelnica';
+    tr.hidden = menuStan() < 1;                        // jak wybór mapy: dopiero po pierwszym biegu
+    tr.classList.toggle('strz', st);
+    tr.innerHTML = `${mIk('celownik')}<span class="k">${T('TRYB', 'MODE')}</span><b>${st ? T('STRZELNICA', 'SHOOTING GALLERY') : T('ZWYKŁY', 'CLASSIC')}</b>`;
+    tr.title = st ? T('Strzelnica Nonny: cały bieg z oczu z karabinem, mało przekąsek z paskiem życia. Kliknij = tryb zwykły.', "Nonna's shooting gallery: the whole run first-person with the rifle, few snacks with health bars. Click = classic mode.")
+                  : T('Kliknij = Strzelnica Nonny: celujesz sam, przekąski mają paski życia.', "Click = Nonna's shooting gallery: you aim yourself, snacks have health bars.");
+  }
 }
 function renderStats() {
   const s = META.st;
@@ -5143,6 +5153,10 @@ function menuInit() {
   document.getElementById('wPostL').onclick = () => menuPostac(-1);
   document.getElementById('wPostP').onclick = () => menuPostac(1);
   { const sk = document.getElementById('postSkorka'); if (sk) sk.onclick = skorkaKlik; }   // 06.10 SKÓRKI: KLASYCZNA / 3D
+  document.getElementById('heroTryb').onclick = () => {
+    META.ui.tryb = META.ui.tryb === 'strzelnica' ? '' : 'strzelnica'; saveMeta(); renderPick();
+    AUDIO.sfx('klik');
+  };
   document.getElementById('heroMapa').onclick = e => {
     const b = e.target.closest('[data-m]');
     if (!b) return;
@@ -7367,7 +7381,7 @@ function spawnerWieczoru(dt) {
     const z = WIECZOR[G.wiecIdx++];
     if (z.zalew && !(zalew().obrecze || []).includes(z.t)) continue;   // ZALEW: obręcz innego presetu — pomiń (bez wpisu w logu)
     // tryb LIVE „wrogowie tylko od widzów": z kalendarza zostają postacie (kaprale, Don i jego cisza); fale, naloty i obręcze odpadają
-    if (G.liveTylko && !/^(kapral|cisza|cisza-krok|don)$/.test(z.typ)) continue;
+    if ((G.liveTylko || G.strzelnica) && !/^(kapral|cisza|cisza-krok|don)$/.test(z.typ)) continue;   // strzelnica: też bez fal
     G.falaNr = (G.falaNr || 0) + 1;                // numer fali dla wrogFali (zastępowanie przy limicie)
     odpalZdarzenie(z);
     G.zdarzenia.push({ t: +t.toFixed(1), typ: z.typ + (z.typ === 'kapral' ? z.nr : z.typ === 'cisza-krok' ? ':' + z.k : '') });
@@ -7381,6 +7395,7 @@ function spawnerWieczoru(dt) {
   if (G.recyklT <= 0) { G.recyklT = CFG_BIEG.recyklCo; recyklingDalekich(); }
   // K8: od ciszy 9:52 do końca biegu zwykły spawner stoi (spec §3.7: jedyni wrogowie w walce = Chiamata)
   if (G.cisza || G.liveTylko || t >= CISZA_OD) return;   // `liveTylko`: zwykły spawner stoi, wrogów wysyłają widzowie (live/live.js)
+  if (G.strzelnica) { spawnerStrzelnicy(dt); return; }   // strzelnica: mało przekąsek, ale twardych (CFG_STRZELNICA)
   let zywi = liczZywych(true);
   const f = falaTeraz(t);
   G.spawnAkum += f.tempo * dt;
@@ -9918,8 +9933,11 @@ function liveApi() {
     // `moc` (prezenty): { hp: mnożnik życia, skala: mnożnik wielkości, cios: ile serc zabiera dotyk } — wróg od prezentu jest większy, twardszy i mocniej bije
     zrodz(typ, elita, moc, przy) {
       if (liczZywych() >= MAX_WROGOW) return null;
-      const e = spawnEnemy(typ, null, przy || null, { elita: elita ? 'tak' : 'nie', skala: (moc && moc.skala) || 1 });
-      if (e && moc && moc.hp > 1) { e.hp *= moc.hp; e.maxHp *= moc.hp; }
+      const st = G.strzelnica && !przy;
+      const e = spawnEnemy(typ, st ? katPrzedGraczem() : null, przy || null,
+        { elita: elita ? 'tak' : 'nie', skala: ((moc && moc.skala) || 1) * (st ? CFG_STRZELNICA.skala : 1), ...(st ? { r: CFG_STRZELNICA.r } : {}) });
+      if (e && st) ubierzStrzelnicy(e, (moc && moc.hp) || 1);           // strzelnica: życie w trafieniach karabinu (× siła od widza)
+      else if (e && moc && moc.hp > 1) { e.hp *= moc.hp; e.maxHp *= moc.hp; }
       if (e && moc && moc.cios > 1) e.liveCios = Math.round(moc.cios);   // ile serc zabiera dotyk (zwykły wróg: zawsze 1)
       if (e && moc && moc.xp > 1) e.liveXp = moc.xp;
       return e;
@@ -9928,7 +9946,8 @@ function liveApi() {
     ulecz(n) { P.hp = Math.min(P.maxHp, P.hp + HP_SERCA * n); drawHearts(); },
     pelneZycie() { P.hp = P.maxHp; drawHearts(); },
     aura(sek) { G.liveAura = sek; G.vacuum = Math.max(G.vacuum, sek); },
-    tylkoWidzowie(on) { G.liveTylko = !!on; },      // tryb „wrogowie tylko od widzów" (jak WOMB INVADERS): gra nie wysyła własnych fal
+    tylkoWidzowie(on) { G.liveTylko = !!on; },
+    strzelnica: () => !!G.strzelnica,               // tryb „STRZELNICA NONNY": mniej wrogów od widzów naraz (live.js, CFG.widzowie.strzelnica)      // tryb „wrogowie tylko od widzów" (jak WOMB INVADERS): gra nie wysyła własnych fal
     // ---- tryb „BITWA DWÓCH ARMII" (próbka 01.12): cała logika w live/live.js, tu tylko dostęp do silnika ----
     bitwa: {
       wlacz(on) { G.bitwa = !!on; document.body.classList.toggle('live-bitwa', !!on); fitCamera(); },
@@ -9969,7 +9988,7 @@ function liveApi() {
 function initLive() {
   const m = location.search.match(/[?&]live=(1|sym)\b/);
   if (!m || !/^(localhost|127\.0\.0\.1|\[::1\])$/.test(location.hostname)) return;
-  import('./live/live.js?v=18').then(L => {
+  import('./live/live.js?v=21').then(L => {
     document.body.classList.add('live'); hudSkala();   // klasa PRZED startem: w pionowym oknie HUD i nakładka liczą układ 9:16
     L.start(liveApi(), { tylkoSym: m[1] === 'sym', debug: /[?&]debug=1/.test(location.search), bitwa: /[?&]tryb=bitwa\b/.test(location.search) }); LIVE = L;
   })
@@ -13076,6 +13095,87 @@ function odswiezKarabinBtn() {
   const im = el.querySelector('.kimg');
   if (im && !im.style.backgroundImage) im.style.backgroundImage = `url(${icon('celownik', 5)})`;
 }
+// ╔══════════════ TRYB „STRZELNICA NONNY" — PRÓBKA (03.12.2026) ══════════════╗
+// Życzenie właściciela: „tryb, gdzie kierujemy strzelaniem i strzelamy do przekąsek z twarzami, ale mają życia, żeby nie było
+// łatwo ich zestrzelić; mniej postaci, które atakują, ale są silniejsze; i podobny tryb w standardowym trybie". Ankieta 03.12:
+// „Z oczu, karabin Nonny". Cały bieg w widoku z oczu z karabinem Nonny (celujesz myszą / prawą gałką, ogień ciągły popcornem),
+// bez automatycznych broni i złotych skrzyń; przekąsek jest mało, ale każda ma pasek życia, jest większa i bije za 2 serca.
+// Włączenie (próbka): `?tryb=strzelnica` w adresie — w zwykłej grze i w trybie LIVE (`?live=1&tryb=strzelnica`, wtedy przekąski
+// od widzów mają ich zdjęcia, a życie liczone jest tak samo). Liczby: CFG_STRZELNICA. Karabin rośnie z poziomem postaci.
+const CFG_STRZELNICA = {
+  co: [2.6, 1.3],            // sekundy między przekąskami: na starcie → po 10 min
+  naraz: [5, 14],            // najwyżej tyle żywych naraz: na starcie → po 10 min
+  trafien: 12,               // ile trafień karabinu (bez wzmocnień) potrzeba na zwykłą przekąskę na starcie
+  wzrostMin: 0.30,           // + tyle × trafień na każdą minutę biegu
+  elita: 0.2, elitaTrafien: 3,   // szansa na elitę i mnożnik jej życia
+  skala: 1.35, cios: 2,      // przekąski są większe i biją za 2 serca
+  r: [22, 30], kat: 1.1,     // pojawiają się 22–30 j. PRZED graczem, w stożku ±1,1 rad wokół kierunku patrzenia
+  karabinPoziom: 0.07,       // + tyle obrażeń karabinu za każdy poziom postaci
+  typy: ['chipsetti', 'gummini', 'friesetti', 'marshmallini'],
+};
+const STRZELNICA_URL = /[?&]tryb=strzelnica\b/.test(location.search);
+const hpStrzelnicy = (mn = 1) => { const C = CFG_STRZELNICA; return C.trafien * mn * (1 + C.wzrostMin * G.time / 60) * KARABIN_DMG * SKALA_WROGA; };
+const katPrzedGraczem = (rozrzut = CFG_STRZELNICA.kat) => camYaw + Math.PI + (Math.random() * 2 - 1) * rozrzut;
+// przekąska strzelnicy: duża, twarda, bije mocniej; pasek życia rysuje rysujPaskiStrzelnicy()
+function ubierzStrzelnicy(e, mnHp = 1) {
+  e.hp = e.maxHp = hpStrzelnicy(mnHp * (e.elite ? CFG_STRZELNICA.elitaTrafien : 1));
+  e.liveCios = Math.max(e.liveCios || 1, CFG_STRZELNICA.cios);
+  e.strz = true;
+  return e;
+}
+function startStrzelnica() {
+  P.weapons.length = 0; renderWpns();               // bez automatycznych broni — strzela tylko karabin
+  wchest.wait = 1e9;                                // złote skrzynie z nowymi broniami nie wypadają
+  const F = G.fps;
+  F.on = true; F.max = F.t = Infinity; F.zycia = 3;
+  F.fireT = 0; F.pitch = 0; F.wejscie = 0.5; F.wyjscie = 0;
+  playerBB.mesh.visible = false; playerBB.shadow.visible = false;
+  if (hitFlash) hitFlash.visible = false;
+  document.getElementById('fpsView').classList.add('on');
+  document.body.classList.add('strzelnica');
+  przeliczWylot();
+  G.strzT = 1.2;
+  toastBuff(T('STRZELNICA NONNY — celuj, każda przekąska ma pasek życia!', "NONNA'S SHOOTING GALLERY — aim, every snack has a health bar!"), 'celownik');
+  setTimeout(() => { if (!G.buff.key) document.getElementById('buff').style.opacity = 0; }, 3500);
+}
+function spawnerStrzelnicy(dt) {
+  const C = CFG_STRZELNICA, k = Math.min(1, G.time / 600);
+  G.vacuum = Math.max(G.vacuum, 0.5);              // z oczu trudno zbierać pigułki — strzelnica ciągnie je do gracza sama
+  G.strzT = (G.strzT || 0) - dt;
+  if (G.strzT > 0) return;
+  G.strzT = C.co[0] + (C.co[1] - C.co[0]) * k;
+  let zywi = 0; for (const e of G.enemies) if (!e.dying && e.strz) zywi++;
+  if (zywi >= Math.round(C.naraz[0] + (C.naraz[1] - C.naraz[0]) * k)) return;
+  const typy = C.typy.filter(t => ENEMY_TYPES[t]);
+  const e = spawnEnemy(typy[Math.floor(Math.random() * typy.length)], katPrzedGraczem(), null,
+    { elita: Math.random() < C.elita ? 'tak' : 'nie', skala: C.skala, r: C.r });
+  if (e) ubierzStrzelnicy(e);
+}
+// paski życia nad przekąskami strzelnicy (DOM, pula elementów; punkt nad głową jak tabliczki widzów w trybie LIVE)
+const _pasV = new THREE.Vector3(), _pasG = new THREE.Vector3(), _paski = [];
+function rysujPaskiStrzelnicy() {
+  let box = document.getElementById('strzPaski');
+  if (!G.strzelnica || !G.running) { if (box) box.style.display = 'none'; return; }
+  if (!box) { box = document.createElement('div'); box.id = 'strzPaski'; document.body.appendChild(box); }
+  box.style.display = '';
+  let n = 0;
+  for (const e of G.enemies) {
+    if (!e.strz || e.dying || n >= 40) continue;
+    const bb = e.bb, m = bb && bb.mesh;
+    if (!m) continue;
+    _pasV.copy(m.position).addScaledVector(_pasG.set(0, 1, 0).applyQuaternion(m.quaternion), -bb.footY + bb.h * 0.46).project(camera);
+    if (_pasV.z > 1 || Math.abs(_pasV.x) > 1.05 || Math.abs(_pasV.y) > 1.05) continue;
+    let d = _paski[n];
+    if (!d) { d = document.createElement('div'); d.className = 'strzP'; d.innerHTML = '<i></i>'; box.appendChild(d); _paski[n] = d; }
+    d.style.display = '';
+    d.classList.toggle('elita', !!e.elite);
+    d.firstChild.style.width = Math.max(0, Math.min(100, e.hp / e.maxHp * 100)).toFixed(1) + '%';
+    d.style.transform = `translate3d(${((_pasV.x + 1) / 2 * innerWidth).toFixed(1)}px,${((1 - _pasV.y) / 2 * innerHeight).toFixed(1)}px,0) translate(-50%,6px)`;   // tuż pod głową: nad nią w trybie LIVE stoi zdjęcie widza
+    n++;
+  }
+  for (let i = n; i < _paski.length; i++) _paski[i].style.display = 'none';
+}
+// ╚═══════════════════════════════════════════════════════════════════════════╝
 function startKarabin() {
   if (!G.running || G.paused || G.dying) return;    // przycisk/pad nie mogą odpalić go z menu ani pauzy
   const F = G.fps;
@@ -13128,6 +13228,17 @@ function ciosPochloniety() {
 function karabinZjadlCios() {
   const F = G.fps;
   if (!F.on) return false;
+  if (G.strzelnica) {                              // strzelnica: cios zabiera serca jak w zwykłym biegu, ale przekąski przy
+    for (const e of G.enemies) {                   // graczu odlatują — z oczu nie da się strzelać do kogoś, kto stoi w twarzy
+      if (e.dying) continue;
+      const dx = e.pos.x - P.pos.x, dz = e.pos.z - P.pos.z, d = Math.hypot(dx, dz);
+      if (d > 7) continue;
+      const inv = 1 / Math.max(d, 0.001);
+      e.pos.x = P.pos.x + dx * inv * 7; e.pos.z = P.pos.z + dz * inv * 7; e.stun = Math.max(e.stun || 0, 0.5);
+    }
+    novaRing(P.pos.x, P.pos.z, 3.5);
+    return false;
+  }
   F.zycia--;
   P.iframes = 1.0;                                   // sekunda oddechu, żeby nie stracić dwóch żyć naraz
   AUDIO.sfx('hurt');
@@ -13190,7 +13301,7 @@ function karabinStrzal() {
   else m.scale.set(0.17, 0.24, 1);                   // ziarno lekko wydłużone = czyta się jako lot
   m.position.copy(_pocOrig);
   scene.add(m);
-  G.karabinPoc.push({ mesh: m, dir, t: 0, pierce: KARABIN_PRZEBICIE, hit: new Set(), k3: p3 });
+  G.karabinPoc.push({ mesh: m, dir, t: 0, pierce: G.strzelnica ? 0 : KARABIN_PRZEBICIE, hit: new Set(), k3: p3 });   // strzelnica: jedno ziarno = jedna przekąska
 
   const gf = document.getElementById('gunFlash');
   gf.style.opacity = 1;
@@ -13222,7 +13333,7 @@ function updateKarabinPoc(dt) {
       if (dx * dx + dz * dz + dy * dy > rr * rr) continue;
       s.hit.add(e);
       spark(e.pos.x, e.ty + 1.2, e.pos.z);
-      zadajDmg(e, KARABIN_DMG * dmgAll(), { col: '#fff3b0', sfx: 'traf', kb: s.dir, kbSila: 1.0, zr: 'karabin' });
+      zadajDmg(e, KARABIN_DMG * dmgAll() * (G.strzelnica ? 1 + CFG_STRZELNICA.karabinPoziom * ((P.lvl || 1) - 1) : 1), { col: '#fff3b0', sfx: 'traf', kb: s.dir, kbSila: G.strzelnica ? 0.4 : 1.0, zr: 'karabin' });
       if (s.pierce-- <= 0) { dead = true; break; }
     }
     if (dead) { scene.remove(s.mesh); G.karabinPoc.splice(i, 1); }
@@ -13250,7 +13361,7 @@ function updateKarabin(dt) {
   const bx = Math.sin(G.time * 8.5) * 7 * bieg, by = Math.abs(Math.cos(G.time * 8.5)) * 6 * bieg;
   document.getElementById('gunWrap').style.transform =
     `translate(${bx + F.kick * 9}px, ${by + F.kick * 24}px) rotate(${F.kick * 2.6}deg)`;
-  if (F.t <= 0) endKarabin('czas');
+  if (F.t <= 0 && !G.strzelnica) endKarabin('czas');
 }
 
 // AWANS: WHILE, nie IF — jedna pigułka może dać więcej niż jeden poziom, a przy Wielkim Magnesie pigułki przychodzą
@@ -14969,6 +15080,8 @@ function newGame() {
   // E1-bieg K10: łagodny pierwszy bieg (spec §7) — pierwszy w historii zapisu albo druga szansa po śmierci przed 5:00
   G.lagodny = czyLagodny(); G.rekaNonny = false; G.nonnaDo = -1;
   G.zdrady = 0;                                     // Czekotubka: licznik „Słodkiej zdrady" w biegu
+  G.strzelnica = (STRZELNICA_URL || META.ui.tryb === 'strzelnica') && !G.bitwa;   // tryb „STRZELNICA NONNY": tabliczka TRYB w menu albo ?tryb=strzelnica
+  document.body.classList.toggle('strzelnica', false);
   // 06.10 SKÓRKI: wariant gracza wg wyboru — model skórki wczytany po wyborze / na ekranie końca → od TEGO biegu 3D;
   // niewczytany → ten bieg sprite'em (GRAJ nigdy nie czeka na sieć)
   if (playerBB && playerBB.char !== celGracza(charKey)) setPlayerChar(charKey);
@@ -15003,6 +15116,7 @@ function newGame() {
   camera.position.set(0, terrainH(0, 0) + CAM_H, CAM_DIST);
   // osiedle startuje w (20, 20): kamera od razu za graczem, nie przelatuje przez blok z (0, 0)
   if (MAPS[mapKey].osiedle) camera.position.set(P.pos.x, P.y + CAM_H, P.pos.z + CAM_DIST);
+  if (G.strzelnica) startStrzelnica();
 }
 
 function loop() {
@@ -15035,6 +15149,7 @@ function loop() {
     try { klatkaKarabin3D(dt); renderer.render(scene, camera); rysujKarabin3D(); } catch (err) { console.error(err); }
   }
   if (LIVE) { try { LIVE.klatka(dt); } catch (err) { console.error(err); } }   // tryb LIVE: kolejka zdarzeń i tabliczki widzów
+  try { rysujPaskiStrzelnicy(); } catch (err) { console.error(err); }        // strzelnica: paski życia nad przekąskami
   // 01.10: znaczniki skrzyń PO renderze — render przeliczył macierze kamery ustawionej w update() (bez drugiego
   // updateMatrixWorld); zmiany DOM z tego samego wywołania rAF trafiają do tej samej klatki
   try { updateZnaczniki(dt); } catch (err) { console.error(err); }
@@ -16010,7 +16125,7 @@ if (loadTip) {
     THREE, scene, camera, renderer, TW, wodaY,             // do inspekcji w podglądzie (TW = teren Wąwozów)
     get tr() { return { trBuf, TR_RES, TR_SPAN, TR_ST, trCx, trCz, trAktywne, trKatU }; },
     updateTrample,
-    render() { klatkaKarabin3D(0); renderer.render(scene, camera); rysujKarabin3D(); },
+    render() { klatkaKarabin3D(0); renderer.render(scene, camera); rysujKarabin3D(); rysujPaskiStrzelnicy(); },
     get K3D() { return K3D; },                       // 28.11: karabin 3D (scena, części) do podglądu w DEV
     get LIVE() { return LIVE; },                     // 01.12: moduł trybu LIVE (klatka, zdarzenia) do testów w DEV
     PAD, pollPads, get camYaw() { return camYaw; }, set camYaw(v) { camYaw = +v || 0; }, get gpSel() { return gpSel; },
