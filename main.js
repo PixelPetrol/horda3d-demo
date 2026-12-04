@@ -4673,8 +4673,14 @@ function menuSkala() {
   // (dotyk) jak dawniej: s = min(szer/812, wys/375).
   const mysz = !matchMedia || matchMedia('(pointer: fine)').matches || !matchMedia('(pointer: coarse)').matches;
   const pcx = mysz && W >= 1024 && H >= 560;
-  const s = pcx ? Math.min(1.2, Math.max(1, Math.min(W / 1920, H / 1080))) : Math.max(0.5, Math.min(W / 812, H / 375));
-  MENU.s = s; MENU.pc = pcx || s >= 1.3; MENU.pcx = pcx;
+  // 04.12 (właściciel: „menu na telefonie jest kompletnie nieczytelne"): ekran PIONOWY ma własny układ `w-pion`
+  // (makieta 390×800: tablica u góry, postać w środku, GRAJ i skrzynki na dole) zamiast poziomej sceny 812×375
+  // zmniejszonej do połowy — wcześniej napisy miały 6 px, a tablica rozciągała się pusta na cały ekran.
+  const pion = !pcx && H > W * 1.15;
+  const s = pcx ? Math.min(1.2, Math.max(1, Math.min(W / 1920, H / 1080)))
+    : pion ? Math.max(0.8, Math.min(1.7, W / 390, H / 800)) : Math.max(0.5, Math.min(W / 812, H / 375));
+  MENU.s = s; MENU.pc = pcx || (!pion && s >= 1.3); MENU.pcx = pcx; MENU.pion = pion;
+  w.classList.toggle('w-pion', pion);
   w.style.setProperty('--s', s.toFixed(4));
   w.style.setProperty('--tx', String(Math.max(2, Math.round(2 * s))));
   // PC: poziomy margines sceny (px ekranu), żeby na 1920 elementy nie uciekały w rogi

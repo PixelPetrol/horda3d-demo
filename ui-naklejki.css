@@ -455,3 +455,44 @@ body.ui-nk #warzywniak #wWybor,body.ui-nk #warzywniak.w-pcx #wWybor{height:auto;
 #warzywniak.w-pcx #heroTryb{height:calc(var(--p)*34);font-size:calc(var(--p)*16)}
 #warzywniak.w-pcx #heroTryb .k{font-size:calc(var(--p)*13)}
 #warzywniak.w-pcx #heroTryb img{width:var(--ik36);height:var(--ik36)}
+
+/* ═════════════ MENU NA TELEFONIE PIONOWO (04.12.2026, klasa `w-pion` z menuSkala) ═════════════
+   Właściciel: „menu na telefonie jest kompletnie nieczytelne". Makieta 390×800 (--p = 1 px przy 390 szerokości):
+   logo i róg u góry · tablica „Dziś u Nonny" na wysokość treści · postać w środku · tryb i mapa · szyld postaci ·
+   GRAJ na całą szerokość · skrzynki na dole. Prefiks `html body` = wygrywa z regułami poziomymi i naklejkowymi. */
+html body #warzywniak.w-pion #logo{left:calc(var(--p)*10);right:auto;top:calc(var(--p)*6);height:calc(var(--p)*52);transform:none}
+html body #warzywniak.w-pion.w-r0 #logo{left:50%;transform:translateX(-50%);top:calc(var(--p)*60);height:calc(var(--p)*130)}
+html body #warzywniak.w-pion #tablica{left:calc(var(--p)*12);right:calc(var(--p)*12);width:auto;top:calc(var(--p)*68);bottom:auto;
+  justify-content:flex-start;gap:calc(var(--p)*10);padding:calc(var(--p)*10) calc(var(--p)*12)}
+html body #warzywniak.w-pion #tablica .tNag{font-size:calc(var(--p)*18)}
+html body #warzywniak.w-pion #tablica .tNag small{font-size:calc(var(--p)*12.5)}
+html body #warzywniak.w-pion #tablica .tDanie b{font-size:calc(var(--p)*16)}
+html body #warzywniak.w-pion #tablica .tDanie span,html body #warzywniak.w-pion #tablica .tDanie .tWkr{font-size:calc(var(--p)*13)}
+html body #warzywniak.w-pion #tablica .tRek>div{font-size:calc(var(--p)*12.5);padding:calc(var(--p)*6) calc(var(--p)*7)}
+html body #warzywniak.w-pion #tablica .tCel .k{font-size:calc(var(--p)*12.5)}
+html body #warzywniak.w-pion #tablica .tCel .t{font-size:calc(var(--p)*16)}
+html body #warzywniak.w-pion #tablica.tLisc{top:calc(var(--p)*210);left:calc(var(--p)*24);right:calc(var(--p)*24);width:auto;font-size:calc(var(--p)*16)}
+html body #warzywniak.w-pion #heroBox{left:0;right:0;width:auto;top:auto;bottom:calc(var(--p)*264);height:calc(var(--p)*240)}
+html body #warzywniak.w-pion.w-r0 #heroBox{bottom:calc(var(--p)*246);height:calc(var(--p)*270)}
+html body #warzywniak.w-pion #heroStat{display:none}
+html body #warzywniak.w-pion #wWybor{left:calc(var(--p)*10);right:calc(var(--p)*10);bottom:calc(var(--p)*222);height:auto;
+  flex-direction:row;flex-wrap:wrap;justify-content:center;align-items:center}
+html body #warzywniak.w-pion #lada{height:calc(var(--p)*220);display:block;padding:0}
+html body #warzywniak.w-pion #wSzyld{position:absolute;left:50%;transform:translateX(-50%);bottom:calc(var(--p)*166);margin:0}
+html body #warzywniak.w-pion #wSzyldNm{width:calc(var(--p)*200)}
+html body #warzywniak.w-pion #heroNm{font-size:calc(var(--p)*18)}
+html body #warzywniak.w-pion #heroDs{font-size:calc(var(--p)*12.5)}
+html body #warzywniak.w-pion #tabs{position:absolute;left:0;right:0;bottom:calc(var(--p)*12);justify-content:center;gap:calc(var(--p)*14)}
+html body #warzywniak.w-pion #tabs .tab.skr{width:calc(var(--p)*74);height:calc(var(--p)*66);font-size:calc(var(--p)*13)}
+html body #warzywniak.w-pion #btnStart{left:calc(var(--p)*28);right:calc(var(--p)*28);bottom:calc(var(--p)*92);min-width:0;height:calc(var(--p)*58);font-size:calc(var(--p)*30)}
+html body #warzywniak.w-pion.w-r0 #btnStart{bottom:calc(var(--p)*40);height:calc(var(--p)*66);font-size:calc(var(--p)*34)}
+/* telefon poziomo z małą skalą: „bieg nr" nie schodzi poniżej 11 px */
+body.ui-nk #tablica .tNag small{font-size:max(11px,calc(var(--p)*11.5))}
+body.ui-nk #warzywniak #heroTryb .k,body.ui-nk #warzywniak #heroMapa .mNm .k{font-size:max(11px,calc(var(--p)*11.5))}
+/* telefon poziomo z małą skalą (np. 667×375, s≈0,82): drobne napisy tablicy nie schodzą poniżej 11 px, a tablica nie wchodzi pod
+   monety i zębatkę (zębatka ma stałe min. 44 px pola dotyku, więc przy małej skali była wyższa niż odstęp tablicy od góry) */
+body.ui-nk #warzywniak:not(.w-pion):not(.w-pcx) #tablica{top:max(calc(var(--p)*47),50px)}
+body.ui-nk #tablica .tDanie .tWkr,body.ui-nk #tablica .tDanie span{font-size:max(11px,calc(var(--p)*12))}
+body.ui-nk #tablica .tRek>div,body.ui-nk #tablica .tCel .k{font-size:max(11px,calc(var(--p)*11.5))}
+body.ui-nk #warzywniak #heroDs{font-size:max(11px,calc(var(--p)*11.5))}
+body.ui-nk #warzywniak #tabs .tab.skr{font-size:max(11px,calc(var(--p)*11.5))}
