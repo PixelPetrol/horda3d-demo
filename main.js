@@ -3235,6 +3235,37 @@ class Gracz3D {
   }
   dispose() { scene.remove(this.mesh); scene.remove(this.shadow); scene.remove(this.t3.efekty); }
 }
+// ZAWODNIK 3D w trybie LIVE „Wyścig warzyw" (04.12, PRÓBKA; Piotr: „jak ktoś wpisze czekotubka, to zagra czekotubka?" → „tak, najpierw
+// próbka"). Ten sam interfejs co Billboard w live/live.js: play('run'|'idle'), facing, update(dt, pos, ty), dispose(). Chód / bieg
+// model dobiera sam z prędkości liczonej z przesunięcia; `wygrana()` = podskoki z kciukami na mecie. Bez `kopia` (prześwitu) i bez
+// liczenia zasłaniających wrogów — to robi tylko gracz.
+class Zawodnik3D {
+  constructor(skala = 1) {
+    const t = this.t3 = stworzCzekotubke(THREE, { scena: scene, skala, obrys: true, ziemia: terrainH,
+      chmury: { tex: cloudShadowU, off: cloudOffU, skala: CLOUD_SCALE } });
+    this.mesh = t.grupa; this.h = t.info.wysokosc;
+    this.shadow = new THREE.Mesh(blobGeo, blobMat);
+    this.shadow.scale.set(this.h * 0.5, 1, this.h * 0.34);
+    this.facing = 0; this.an = 'run'; this.v = 0; this.px = null; this.pz = 0;
+    this._ctx = { predkosc: 0, kierunek: 0, wPowietrzu: false, vy: 0, ziemia: 0, szybuje: false };
+    scene.add(this.mesh); scene.add(this.shadow); scene.add(t.efekty);
+  }
+  play(an) { this.an = an; }
+  wygrana() { this.t3.ustawStan('wygrana'); this.doKamery = true; }   // zwycięzca odwraca się do kamery: widać minę i kciuki
+  update(dt, pos, ty) {
+    const c = this._ctx;
+    if (dt > 0 && this.px != null) this.v += (Math.hypot(pos.x - this.px, pos.z - this.pz) / dt - this.v) * Math.min(1, dt * 8);
+    else if (dt > 0) this.v = 0;
+    this.px = pos.x; this.pz = pos.z;
+    this.mesh.position.set(pos.x, ty, pos.z);
+    c.predkosc = this.an === 'run' ? this.v : 0; c.ziemia = ty;
+    c.kierunek = this.doKamery ? faceAngle(camera.position.x - pos.x, camera.position.z - pos.z) : this.facing;
+    this.t3.chmury(MAPS[mapKey].indoor ? 0 : 1);   // w markecie pod dachem chmur nie ma
+    this.t3.update(dt, c);
+    this.shadow.position.set(pos.x, ty + 0.04, pos.z);
+  }
+  dispose() { scene.remove(this.mesh); scene.remove(this.shadow); scene.remove(this.t3.efekty); this.t3.dispose(); }
+}
 // gracz dla klucza postaci: model 3D (Czekotubka, wybrana i wczytana skórka 3D) albo Billboard z arkusza
 function nowyGracz(key) {
   const C = CHARS[key], w = wariantGracza(key);
@@ -9967,6 +9998,7 @@ function liveApi() {
       },
       postacie: () => Object.keys(CHARS).map(k => CHARS[k]).filter(C => C.char && LIB[C.char] && LIB[C.char].anims && LIB[C.char].anims.run).map(C => ({ char: C.char, skala: C.scale || 1, idle: !!LIB[C.char].anims.idle })),
       sojusznik: (char, skala) => new Billboard(char, skala),
+      sojusznik3d: skala => new Zawodnik3D(skala),   // wyścig: ukryta Czekotubka (jedyna postać 3D)
       wektor: (x, z) => new THREE.Vector3(x, 0, z),
       teren: (x, z) => terrainH(x, z), kat: (x, z) => faceAngle(x, z),
       zabij(e) { if (!e.dying) zadajDmg(e, 4e9, { bezSkali: true, noPop: true, bezKryt: true }); },   // usunięcie, nie trafienie: bez krytyka (napis „12000.0M", dźwięk, wibracja)
@@ -10015,7 +10047,7 @@ function initLive() {
   const m = location.search.match(/[?&]live=(1|sym)\b/);
   if (!m || !/^(localhost|127\.0\.0\.1|\[::1\])$/.test(location.hostname)) return Promise.resolve();
   AUDIO.sprobujBezGestu();   // LIVE (04.12): muzyka i efekty bez kliknięcia, gdy przeglądarka zezwala stronie na autoodtwarzanie
-  return import('./live/live.js?v=38').then(L => {
+  return import('./live/live.js?v=40').then(L => {
     document.body.classList.add('live'); hudSkala();   // klasa PRZED startem: w pionowym oknie HUD i nakładka liczą układ 9:16
     L.start(liveApi(), { tylkoSym: m[1] === 'sym', debug: /[?&]debug=1/.test(location.search), bitwa: /[?&]tryb=bitwa\b/.test(location.search), wyscig: /[?&]tryb=wyscig\b/.test(location.search) }); LIVE = L;
   })
