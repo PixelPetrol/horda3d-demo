@@ -15726,7 +15726,25 @@ const PORADY = [
   T('Magazynek Nonny w sklepie wydłuża tryb karabinu o 5 sekund za poziom.',
     "Nonna's Magazine in the shop adds 5 seconds of rifle time per level."),
 ];
+// obrazek do każdej porady (ta sama kolejność co PORADY): `ark` = pierwsza klatka arkusza postaci (idle, południe) z jej rozmiarem
+const PORADY_OBR = [
+  { img: 'assets/chest3.png' },
+  { ark: 'assets/veggie/marshmallini_fluffini.png' },
+  { ark: 'assets/veggie/sodino_explodino.png' },
+  { ark: 'assets/veggie/gummini_bouncini.png' },
+  { ark: 'assets/veggie/lollini_spinnini.png' },
+  { ark: 'assets/veggie/carrotello_squattello.png' },
+  { img: 'assets/crate1.png' },
+  { ark: 'assets/veggie/carrotello_squattello.png' },
+  { img: 'assets/garnek_nonny.png' },
+  { img: 'assets/chest1.png' },
+  { img: 'assets/popkorn1.png' },
+  { img: 'assets/popkorn2.png' },
+  { img: 'assets/popkorn1.png' },
+];
 const loadOv = document.getElementById('loadOv');
+const loadPct = document.getElementById('loadPct');
+const loadObr = document.getElementById('loadObr');
 const loadBar = document.getElementById('loadBar');
 const loadTxt = document.getElementById('loadTxt');
 const loadTip = document.getElementById('loadTip');
@@ -15735,6 +15753,7 @@ const KROKOW = 13;                                   // ile etapów startu (dopa
 function ladowanie(opis) {
   krokLad++;
   if (loadBar) loadBar.style.width = Math.min(100, krokLad / KROKOW * 100) + '%';
+  if (loadPct) loadPct.textContent = Math.round(Math.min(100, krokLad / KROKOW * 100)) + '%';
   if (loadTxt) loadTxt.textContent = opis;
   // Oddaj klatkę przeglądarce, żeby pasek się przerysował. UWAGA: rAF jest
   // WSTRZYMYWANY w karcie w tle — bez awaryjnego setTimeout ładowanie wisiałoby
@@ -15746,12 +15765,28 @@ function ladowanie(opis) {
     setTimeout(koniec, 150);
   });
 }
+function pokazPorade() {
+  const i = Math.floor(Math.random() * PORADY.length);
+  loadTip.textContent = PORADY[i];
+  if (!loadObr) return;
+  const o = PORADY_OBR[i] || {};
+  loadObr.textContent = '';
+  if (o.img) { const im = document.createElement('img'); im.alt = ''; im.src = o.img; loadObr.appendChild(im); }
+  else if (o.ark) {
+    // pierwsza klatka arkusza: kwadrat `size` z lewego górnego rogu (size z SPRITEDATA)
+    const klucz = o.ark.split('/').pop().replace('.png', ''), sz = (SPRITEDATA[klucz] && SPRITEDATA[klucz].size) || 128;
+    const d = document.createElement('div'); d.className = 'ark';
+    const im = new Image();
+    // klatka ma dużo pustego miejsca wokół postaci — powiększamy ją ×1,9 wokół środka, żeby postać wypełniła okienko
+    im.onload = () => { const b = d.clientWidth, z = 1.9, k = b * z / sz, o2 = -b * (z - 1) / 2;
+      d.style.backgroundImage = `url(${o.ark})`; d.style.backgroundSize = `${im.naturalWidth * k}px ${im.naturalHeight * k}px`; d.style.backgroundPosition = `${o2}px ${o2}px`; };
+    im.src = o.ark;
+    loadObr.appendChild(d);
+  }
+}
 if (loadTip) {
-  loadTip.textContent = PORADY[Math.floor(Math.random() * PORADY.length)];
-  setInterval(() => {
-    if (loadOv && !loadOv.classList.contains('znika'))
-      loadTip.textContent = PORADY[Math.floor(Math.random() * PORADY.length)];
-  }, 2600);
+  pokazPorade();
+  setInterval(() => { if (loadOv && !loadOv.classList.contains('znika')) pokazPorade(); }, 3200);
 }
 
 (async function boot() {
