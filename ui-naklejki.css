@@ -496,6 +496,30 @@ body.strzelnica #liveOv .lvT b{font-size:20px}body.strzelnica #liveOv .lvT.p3 b{
 body.strzelnica #liveOv.pion .lvT{--f:calc(88px*var(--lz))}body.strzelnica #liveOv.pion .lvT.mini{--f:calc(56px*var(--lz))}
 body.strzelnica #liveOv.pion .lvT.p1{--f:calc(112px*var(--lz))}body.strzelnica #liveOv.pion .lvT.p2{--f:calc(136px*var(--lz))}body.strzelnica #liveOv.pion .lvT.p3{--f:calc(168px*var(--lz))}
 body.strzelnica #liveOv.pion .lvT b{font-size:calc(20px*var(--lz))}
+/* ── RANKING DARCZYŃCÓW (04.12, próbka): tablica z mostu WOMB 7 po prawej, pod HUD-em biegu (`--dt` liczy live/live.js). Zwinięta =
+   plakietka z liderem; po prezencie rozwija się na 8 s (klasa .rozw). Widać ją tylko w biegu; PANIKA i karty wyścigu ją chowają. ── */
+#lvDar{display:none;position:absolute;right:10px;top:var(--dt,150px);z-index:3;width:236px;box-sizing:border-box;padding:6px 8px 8px;color:var(--k);
+  background:#fff4d6;border:3px solid var(--k);border-radius:14px;box-shadow:var(--c);transform:rotate(1deg);transform-origin:100% 0}
+#liveOv.bieg #lvDar.on{display:block}
+#liveOv.panika #lvDar,#liveOv.wys:has(.wKarta.zapisy,.wKarta.odliczanie,.wKarta.meta) #lvDar{display:none!important}
+#lvDar [hidden]{display:none!important}
+#lvDar .dH{font-size:16px;line-height:22px;text-align:center;white-space:nowrap;color:#1f7a3d}
+#lvDar .dPusto{margin-top:2px;font-size:13px;line-height:17px;text-align:center}
+#lvDar .dW{display:flex;align-items:center;gap:6px;margin-top:4px;padding:1px 4px 1px 2px;border-radius:10px;font-size:16px;line-height:26px;white-space:nowrap}
+#lvDar .dW i{flex:none;width:22px;height:22px;border-radius:50%;font-style:normal;font-size:13px;line-height:22px;text-align:center;color:#fff;background:var(--k)}
+#lvDar .dW.m1 i{color:var(--k);background:#ffd23e}#lvDar .dW.m2 i{color:var(--k);background:#d5dde6}#lvDar .dW.m3 i{color:var(--k);background:#e0a46a}
+#lvDar .dW .lvA{width:24px;height:24px;border-width:2px;font-size:13px}
+#lvDar .dW b{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;font-weight:400}
+#lvDar .dW.m1 b{color:#d2451e}
+#lvDar .dD{flex:none;color:#1c5fb0}
+#lvDar .dW.blysk{animation:lvDarBlysk 1.2s ease-out}
+@keyframes lvDarBlysk{0%{background:rgba(255,210,62,.9)}100%{background:rgba(255,210,62,0)}}
+#lvDar:not(.rozw){width:auto;max-width:236px;padding:2px 8px 2px 4px}
+#lvDar:not(.rozw) .dH,#lvDar:not(.rozw) .dPusto,#lvDar:not(.rozw) .dW:not(.m1){display:none}
+#lvDar:not(.rozw) .dW.m1{margin-top:0}
+#lvDar:not(.rozw) .dW.m1::before{content:'💎';flex:none;font-size:14px}
+#lvDar.pusta:not(.rozw){display:none!important}
+#liveOv.pion #lvDar{transform:rotate(1deg) scale(var(--lz))}
 body.strzelnica #lvPasek{display:none}
 #strzPaski .strzP{z-index:1}
 

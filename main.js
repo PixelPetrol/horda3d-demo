@@ -5599,6 +5599,26 @@ function endTouch(e) {
 }
 addEventListener('pointerup', endTouch);
 addEventListener('pointercancel', endTouch);
+// iPhone w ramce itch.io (zgłoszenie Piotra 04.12: dotyk lewej połowy nic nie pokazuje, postać stoi):
+// samo `touch-action:none` z CSS tam nie wystarcza. Safari oddaje ruch palca przewijaniu strony-rodzica
+// i wysyła `pointercancel`, więc `endTouch` gasi joystick, zanim go widać. W czasie biegu gra sama
+// odmawia przeglądarce gestu: `touchstart` poza przyciskami i nakładkami (tam klik musi przejść,
+// #pauseBtn i #fsBtn działają na `click`) i `touchmove` poza nakładkami (te mogą się przewijać).
+// Zdarzenia pointer lecą dalej i z nich korzystają joystick, kamera i przyciski HUD.
+// `passive: false` jest konieczne, bo przeglądarki robią słuchacza dotyku na `window` domyślnie biernym.
+// Ta sama poprawka co w WOMB INVADERS 0.2.57.
+const UI_DOTYK = '.ov, button, a, input, select, textarea, [role="button"], [id$="Btn"], #jbtn';
+const dotykWBiegu = () => G.running && !G.paused;
+addEventListener('touchstart', e => {
+  if (!e.cancelable || !dotykWBiegu() || e.target.closest?.(UI_DOTYK)) return;
+  e.preventDefault();
+}, { passive: false });
+addEventListener('touchmove', e => {
+  if (!e.cancelable || !dotykWBiegu() || e.target.closest?.('.ov')) return;
+  e.preventDefault();
+}, { passive: false });
+// szczypanie dwoma palcami (joystick + kamera) powiększałoby na iPhonie stronę itch pod grą
+addEventListener('gesturestart', e => { if (dotykWBiegu()) e.preventDefault(); });
 {
   const jb = document.getElementById('jbtn');
   jb.addEventListener('pointerdown', e => { e.stopPropagation(); jumpHeld = true; tryJump(); });
@@ -10022,6 +10042,7 @@ function liveApi() {
       // po wewnętrznej stronie zakrętu); `kadr` = jak nisko w kadrze stoją stopy śledzonego (NDC pod środkiem ekranu)
       kamera(yaw, skok, zbliz, kadr) { camYaw = yaw; if (skok) G.kamSkok = 1; G.wyscigZbliz = zbliz || 0; if (kadr != null) G.wyscigKadr = kadr; },
       kamDyst: () => CAM_DIST,                       // odległość kamery (fitCamera) — wyścig stawia kamerę NA TRASIE w tej odległości
+      kamPoz: () => camera.position,                 // złota smuga wyścigu: gaśnie tuż pod kamerą (pozycja z poprzedniej klatki wystarcza)
       // ukryta opcja wyścigu (Piotr 04.12: „nazwę przekąski… sami mogą odgadnąć”): przekąski Famiglii jako zawodnicy
       przekaski: () => LIVE_TYPY.filter(k => ENEMY_TYPES[k] && LIB[ENEMY_TYPES[k].char] && LIB[ENEMY_TYPES[k].char].anims.run)
         .map(k => ({ typ: k, char: ENEMY_TYPES[k].char, skala: ENEMY_TYPES[k].scale || 1, idle: !!LIB[ENEMY_TYPES[k].char].anims.idle })),
@@ -10052,7 +10073,7 @@ function initLive() {
   const m = location.search.match(/[?&]live=(1|sym)\b/);
   if (!m || !/^(localhost|127\.0\.0\.1|\[::1\])$/.test(location.hostname)) return Promise.resolve();
   AUDIO.sprobujBezGestu();   // LIVE (04.12): muzyka i efekty bez kliknięcia, gdy przeglądarka zezwala stronie na autoodtwarzanie
-  return import('./live/live.js?v=40').then(L => {
+  return import('./live/live.js?v=42').then(L => {
     document.body.classList.add('live'); hudSkala();   // klasa PRZED startem: w pionowym oknie HUD i nakładka liczą układ 9:16
     L.start(liveApi(), { tylkoSym: m[1] === 'sym', debug: /[?&]debug=1/.test(location.search), bitwa: /[?&]tryb=bitwa\b/.test(location.search), wyscig: /[?&]tryb=wyscig\b/.test(location.search) }); LIVE = L;
   })
