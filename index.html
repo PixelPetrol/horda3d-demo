@@ -707,7 +707,7 @@
      Kolejność między plikami: tokeny → menu → HUD (HUD dokłada drugi agent). -->
 <link rel="stylesheet" href="ui-base.css?v=6">
 <link rel="stylesheet" href="ui-menu.css?v=6">
-<link rel="stylesheet" href="ui-warzywniak.css?v=5">
+<link rel="stylesheet" href="ui-warzywniak.css?v=6">
 <link rel="stylesheet" href="ui-hud.css?v=26">
 <link rel="stylesheet" href="ui-naklejki.css?v=40">
 </head>
@@ -942,6 +942,15 @@
       <a id="kawaBtn" class="btn2" href="#" target="_blank" rel="noopener" style="display:none"
          data-pl="POSTAW KAWĘ AUTOROWI GRY" data-en="BUY THE GAME'S AUTHOR A COFFEE">POSTAW KAWĘ AUTOROWI GRY</a>
     </div>
+    <!-- OBSERWUJ NAS (04.12, Piotr: „w apk musi być link do naszego tiktoka i strony”) — we wszystkich wydaniach. W aplikacji
+         Capacitor otwiera obce adresy poza grą (Bridge.launchIntent): TikTok w aplikacji TikToka albo w przeglądarce. -->
+    <h3 class="sekcja" data-ik2="serce" data-pl="OBSERWUJ NAS" data-en="FOLLOW US">OBSERWUJ NAS</h3>
+    <div id="wLinkiBox">
+      <a id="tiktokBtn" class="btn2" href="https://www.tiktok.com/@tupietrula" target="_blank" rel="noopener"
+         data-pl="TIKTOK @tupietrula" data-en="TIKTOK @tupietrula">TIKTOK @tupietrula</a>
+      <a id="stronaBtn" class="btn2" href="https://pixelpetrol.github.io/" target="_blank" rel="noopener"
+         data-pl="NASZA STRONA" data-en="OUR WEBSITE">NASZA STRONA</a>
+    </div>
   </div>
   </div><!-- /#panele -->
  </div><!-- /#warzywniak -->
@@ -1045,6 +1054,6 @@
     addEventListener('unhandledrejection', e => window.__err.push('PROMISE: ' + (e.reason && e.reason.stack || e.reason)));
   }
 </script>
-<script type="module" src="main.js?v=384"></script>
+<script type="module" src="main.js?v=385"></script>
 </body>
 </html>

@@ -491,6 +491,11 @@ if (JEST_APKA) {
     else k.style.display = 'none';
   }
 }
+// OBSERWUJ NAS (04.12): TikTok i strona PixelPetrol — same linki są w index.html (#wLinkiBox), tu tylko licznik kliknięć
+for (const [id, sc, co] of [['tiktokBtn', 'link/tiktok', 'TikTok'], ['stronaBtn', 'link/strona', 'strona PixelPetrol']]) {
+  const a = document.getElementById(id);
+  if (a) a.onclick = () => STATY.zdarzenie(sc, 'Klik: ' + co);
+}
 
 // ============================== SCENA ==============================
 const canvas = document.getElementById('c');

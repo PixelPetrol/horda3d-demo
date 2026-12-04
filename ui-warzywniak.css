@@ -264,7 +264,7 @@ body.pad-foot #startOv.panel-open #warzywniak #panele{bottom:calc(58px + env(saf
 #warzywniak #postSkorka .pbar{margin:7px auto 0;width:min(320px,80%);height:9px;background:var(--drewno-ciemne);box-shadow:0 0 0 2px var(--kontur)}
 #warzywniak #postSkorka .pbar i{display:block;height:100%;background:repeating-linear-gradient(90deg,var(--zloto) 0 6px,#e0a832 6px 12px)}
 #warzywniak .tile .skZn{background:#7ee7ff;color:#10303a}
-#warzywniak #wFabulaBox{display:flex;flex-wrap:wrap;gap:8px;justify-content:center}
+#warzywniak #wFabulaBox,#warzywniak #wLinkiBox{display:flex;flex-wrap:wrap;gap:8px;justify-content:center}
 #warzywniak #wFabulaBox .btn2,#warzywniak #panele .btn2{min-height:44px;box-sizing:border-box;display:inline-flex;align-items:center;justify-content:center}
 #warzywniak #panele .tile{min-height:44px}
 /* Książka w menu: sama „CAŁA KSIĄŻKA" (Twoje dania są w pauzie, bo zależą od biegu) */
