@@ -129,6 +129,22 @@ function odblokuj() {
 }
 for (const ev of ['pointerdown', 'touchstart', 'mousedown', 'keydown'])
   addEventListener(ev, odblokuj, { once: true, passive: true });
+// LIVE (04.12, prośba z mostu WOMB INVADERS; Piotr: muzyka i efekty bez klikania): okna gry w LIVE Studio nikt nie klika, a po każdym
+// głosowaniu na grę wczytuje się od nowa. Gdy prowadzący raz zezwolił stronie mostu na autoodtwarzanie, przeglądarka puszcza
+// AudioContext bez gestu — sprawdzamy to RAZ (tylko w trybie LIVE, main.js `initLive`): ruszył (`running`) = odblokowane jak po
+// kliknięciu; nie ruszył w 1,5 s = czekamy na gest jak dawniej (Chrome raz ostrzeże w konsoli). Zwykła gra tego nie woła.
+// Wzór: `sprobujBezGestu` w womb-invaders/audio.js (commit e0889ca).
+function sprobujBezGestu() {
+  if (S.odblok) return Promise.resolve(true);
+  const c = ctx();
+  if (!c) return Promise.resolve(false);
+  const gotowe = () => { if (S.odblok) return true; if (c.state !== 'running') return false; odblokuj(); return true; };
+  if (c.state === 'running') return Promise.resolve(gotowe());
+  let pr;
+  try { pr = c.resume(); } catch { pr = null; }
+  return Promise.race([pr && pr.then ? pr.then(gotowe, () => false) : Promise.resolve(false),
+    new Promise(r => setTimeout(() => r(gotowe()), 1500))]);
+}
 
 // ============================== KWESTIE GŁOSOWE ==============================
 function losuj(lista) {
@@ -405,4 +421,5 @@ export const AUDIO = {
   },
   _tick: tick,
   _odblokuj: odblokuj,
+  sprobujBezGestu,                   // LIVE: dźwięk bez kliknięcia, gdy przeglądarka pozwala (patrz wyżej)
 };

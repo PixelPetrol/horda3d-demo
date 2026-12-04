@@ -2,13 +2,13 @@
 import * as THREE from './lib/three.module.js';
 import { SPRITEDATA } from './spritedata.js?v=11';
 import { icon, iconObrys, ico, icoKafel, icoM, ik3Zmienne, ikona2, maIkone2, SIATKA2 } from './icons.js?v=12';   // ?v= TEN SAM co w audio.js
-import { AUDIO } from './audio.js?v=11';            // muzyka wg fazy gry + kwestie głosowe + efekty
+import { AUDIO } from './audio.js?v=12';            // muzyka wg fazy gry + kwestie głosowe + efekty
 import { Znaczniki } from './lib/znaczniki.js?v=1';   // 01.10: znaczniki skrzyń w HUD (sekcja „ZNACZNIKI SKRZYŃ W HUD")
 import { initKomiks, pokazKomiks } from './komiks.js?v=2';   // komiks wprowadzający (Etap 2)
 import { generujSzkielet, siatkaGalezi, RNG } from './lib/drzewa-szkielet.js?v=2';
 import { wczytajModeleNatury } from './lib/modele-natura.js?v=2';
 import * as TW from './lib/teren-wawozy.js?v=2';   // mapa „Wąwozy": wysokość, rzeki, pułapki   // krzaki/kwiaty/głazy Quaternius (CC0)   // drzewa v5: szkielet gałęzi (pochodna ez-tree, MIT)
-import * as TO from './lib/teren-osiedle.js?v=2';  // mapa „Osiedle": układ kwartałów, maska gruntu, pole przepływu hordy
+import * as TO from './lib/teren-osiedle.js?v=3';  // mapa „Osiedle": układ kwartałów, maska gruntu, pole przepływu hordy
 // MODELE OSIEDLA — JEDNO MIEJSCE PRZEŁĄCZENIA. Dziś zaślepki (proste bryły); gdy dojdzie docelowy moduł
 // (ten sam kontrakt), zamień ścieżkę na './lib/osiedle-rekwizyty.js'. Reszta kodu woła tylko `OSR.*`.
 import * as OSR from './lib/osiedle-rekwizyty.js?v=2';   // 30.09: prawdziwe modele (zaślepki: lib/osiedle-zaslepki.js)
@@ -71,6 +71,8 @@ function fitCamera() {
   else { CAM_DIST = 6.8; CAM_H = 7.0; camera.fov = 58; }                          // desktop
   // tryb LIVE „bitwa dwóch armii": kamera wyżej i dalej, żeby całe pole między bazami mieściło się w kadrze (w pionie jeszcze dalej)
   if (document.body && document.body.classList.contains('live-bitwa')) { if (poziomo) { CAM_DIST = 9.0; CAM_H = 10.0; } else { CAM_DIST = 11.5; CAM_H = 13.5; } camera.fov = 58; }
+  // tryb LIVE „wyścig warzyw": kamera nisko za peletonem (jak w wyścigu), w pionie trochę dalej
+  if (document.body && document.body.classList.contains('live-wyscig')) { if (poziomo) { CAM_DIST = 9.5; CAM_H = 4.6; } else { CAM_DIST = 11.5; CAM_H = 5.6; } camera.fov = 60; }
   camera.updateProjectionMatrix();
 }
 const DIR_ROWS = ['south','south-east','east','north-east','north','north-west','west','south-west'];
@@ -9963,13 +9965,31 @@ function liveApi() {
         P.pos.x = p0.x; P.pos.z = p0.z; G.nonnaDo = Math.max(G.nonnaDo || 0, G.time + 5);
         if (playerBB && playerBB.mesh) { playerBB.mesh.visible = false; if (playerBB.shadow) playerBB.shadow.visible = false; if (playerBB.kopia) playerBB.kopia.visible = false; }
       },
-      postacie: () => Object.keys(CHARS).map(k => CHARS[k]).filter(C => C.char && LIB[C.char] && LIB[C.char].anims && LIB[C.char].anims.run).map(C => ({ char: C.char, skala: C.scale || 1 })),
+      postacie: () => Object.keys(CHARS).map(k => CHARS[k]).filter(C => C.char && LIB[C.char] && LIB[C.char].anims && LIB[C.char].anims.run).map(C => ({ char: C.char, skala: C.scale || 1, idle: !!LIB[C.char].anims.idle })),
       sojusznik: (char, skala) => new Billboard(char, skala),
       wektor: (x, z) => new THREE.Vector3(x, 0, z),
       teren: (x, z) => terrainH(x, z), kat: (x, z) => faceAngle(x, z),
-      zabij(e) { if (!e.dying) zadajDmg(e, 4e9, { bezSkali: true, noPop: true }); },
+      zabij(e) { if (!e.dying) zadajDmg(e, 4e9, { bezSkali: true, noPop: true, bezKryt: true }); },   // usunięcie, nie trafienie: bez krytyka (napis „12000.0M", dźwięk, wibracja)
       trafiony(e) { if (!e.dying) zadajDmg(e, 1, { bezSkali: true, noPop: true }); },
       iskra: (x, y, z) => spark(x, y, z), napis: (x, y, z, t, kol, sk) => dmgPop(x, y, z, t, kol, sk, 'wazny'), pierscien: (x, z, r) => novaRing(x, z, r),
+      // ---- tryb „WYŚCIG WARZYW" (04.12): wyścig w świecie gry — kamera za peletonem, mapa z głosowania, własne dekoracje ----
+      wyscig(on) {
+        G.wyscig = !!on; document.body.classList.toggle('live-wyscig', !!on); fitCamera();
+        // zawodnicy biegną środkiem alejek Osiedla — bez aut przy krawężniku (gotowe Osiedle przebudowujemy od razu)
+        if (TO.OPCJE.autaNaAlejce === !!on) { TO.OPCJE.autaNaAlejce = !on; if (mapKey === 'osiedle' && chunkMap.size) setMap('osiedle'); }
+        for (const c of chests) placeChest(c);
+        for (const t of totems) placeTotem(t);
+      },
+      // kamera stoi za P.pos w kierunku camYaw — moduł wyścigu ustawia ją za śledzonym zawodnikiem; `skok` = cięcie (bez dojazdu);
+      // `zbliz` = o jaki ułamek odległości kamera podjeżdża na zakręcie (przy pełnej odległości linię wzroku przecinały regały Marketu
+      // po wewnętrznej stronie zakrętu); `kadr` = jak nisko w kadrze stoją stopy śledzonego (NDC pod środkiem ekranu)
+      kamera(yaw, skok, zbliz, kadr) { camYaw = yaw; if (skok) G.kamSkok = 1; G.wyscigZbliz = zbliz || 0; if (kadr != null) G.wyscigKadr = kadr; },
+      kamDyst: () => CAM_DIST,                       // odległość kamery (fitCamera) — wyścig stawia kamerę NA TRASIE w tej odległości
+      // ukryta opcja wyścigu (Piotr 04.12: „nazwę przekąski… sami mogą odgadnąć”): przekąski Famiglii jako zawodnicy
+      przekaski: () => LIVE_TYPY.filter(k => ENEMY_TYPES[k] && LIB[ENEMY_TYPES[k].char] && LIB[ENEMY_TYPES[k].char].anims.run)
+        .map(k => ({ typ: k, char: ENEMY_TYPES[k].char, skala: ENEMY_TYPES[k].scale || 1, idle: !!LIB[ENEMY_TYPES[k].char].anims.idle })),
+      mapa(key) { if (MAPS[key] && key !== mapKey) setMap(key); return mapKey; },
+      THREE, scena: scene,
     },
     najgestsze() {                                  // wróg najbliżej gracza = tam pestka pomaga najbardziej
       let naj = null, d2 = 14 * 14;
@@ -9993,10 +10013,11 @@ function liveApi() {
 }
 function initLive() {
   const m = location.search.match(/[?&]live=(1|sym)\b/);
-  if (!m || !/^(localhost|127\.0\.0\.1|\[::1\])$/.test(location.hostname)) return;
-  import('./live/live.js?v=21').then(L => {
+  if (!m || !/^(localhost|127\.0\.0\.1|\[::1\])$/.test(location.hostname)) return Promise.resolve();
+  AUDIO.sprobujBezGestu();   // LIVE (04.12): muzyka i efekty bez kliknięcia, gdy przeglądarka zezwala stronie na autoodtwarzanie
+  return import('./live/live.js?v=38').then(L => {
     document.body.classList.add('live'); hudSkala();   // klasa PRZED startem: w pionowym oknie HUD i nakładka liczą układ 9:16
-    L.start(liveApi(), { tylkoSym: m[1] === 'sym', debug: /[?&]debug=1/.test(location.search), bitwa: /[?&]tryb=bitwa\b/.test(location.search) }); LIVE = L;
+    L.start(liveApi(), { tylkoSym: m[1] === 'sym', debug: /[?&]debug=1/.test(location.search), bitwa: /[?&]tryb=bitwa\b/.test(location.search), wyscig: /[?&]tryb=wyscig\b/.test(location.search) }); LIVE = L;
   })
     .catch(err => console.warn('tryb LIVE nie wystartował', err));
 }
@@ -12627,6 +12648,8 @@ function syncSkrzynie3D() {
 }
 const chests = [];        // {mesh (nośnik), pos, opened, t, y0, yaw, faza}
 function placeChest(c) {
+  // wyścig LIVE (04.12): skrzynie i garnki odstawione daleko poza świat — kamera jeździ po trasie, nic nie może stanąć na drodze
+  if (G.wyscig) { c.pos.set(1e5, 0, 1e5); c.mesh.position.set(1e5, -60, 1e5); c.y0 = -60; c.yaw = 0; c.opened = false; c.t = 0; c.nagr = true; return; }
   const s = landSpot(16, 70) || { x: P.pos.x + 20, z: P.pos.z + 20 };
   c.pos.set(s.x, 0, s.z);
   c.opened = false; c.t = 0; c.nagr = false;
@@ -12965,6 +12988,7 @@ function spawnTotems(n) {
   }
 }
 function placeTotem(t) {
+  if (G.wyscig) { t.pos.set(-1e5, 0, -1e5); t.y0 = -60; t.yaw = 0; t.mesh.position.set(-1e5, -60, -1e5); t.ring.position.set(-1e5, -60, -1e5); t.ring.visible = false; t.cd = 0; t.dotyk = -9; return; }   // wyścig LIVE: patrz placeChest
   const s = landSpot(18, 70) || { x: P.pos.x - 20, z: P.pos.z - 20 };
   t.pos.set(s.x, 0, s.z);
   t.y0 = gruntPod(s.x, s.z, 0.8);
@@ -13745,7 +13769,7 @@ function update(dt) {
   else playerBB.play(moving ? 'run' : 'idle');
   if (P.iframes > 0) P.iframes -= dt;
   regenRosolu(dt);                                 // E2 K1: Rosół — całe serca co N s
-  playerBB.mesh.visible = !G.fps.on;               // w pierwszej osobie własnego ciała nie widać
+  playerBB.mesh.visible = !G.fps.on && !G.bitwa;   // w pierwszej osobie własnego ciała nie widać; tryby LIVE bitwa / wyścig: gracza nie ma
   playerBB.update(dt, P.pos, P.y, ground);
   updateHitFlash();
   updateSmrod();
@@ -14377,17 +14401,19 @@ function update(dt) {
   let bliskoIle = 0;
   for (const e of G.enemies) {
     const ex = e.pos.x - P.pos.x, ez = e.pos.z - P.pos.z;
-    if (ex * ex + ez * ez < 49) bliskoIle++;      // promień 7 j. = to, co realnie wchodzi w kadr
+    if (ex * ex + ez * ez < 49 && !G.wyscig) bliskoIle++;      // promień 7 j. = to, co realnie wchodzi w kadr (wyścig: kamera stała)
   }
   G.tlok += (Math.min(1, bliskoIle / 26) - G.tlok) * Math.min(1, dt * 1.2);
   const kk = Math.min(1, Math.max(0, G.kino / 1.2));      // oprawa bossa: dodatkowy odjazd
-  const dystK = CAM_DIST * (1 + 0.22 * G.tlok + 0.30 * kk), wysK = CAM_H * (1 + 0.14 * G.tlok + 0.18 * kk);
+  const zb = G.wyscig ? (G.wyscigZbliz || 0) : 0;       // wyścig LIVE: zakręt = kamera bliżej o ten ułamek odległości (live.js, wysKamera)
+  const dystK = CAM_DIST * (1 + 0.22 * G.tlok + 0.30 * kk) * (1 - zb), wysK = CAM_H * (1 + 0.14 * G.tlok + 0.18 * kk) * (1 - 0.27 * zb);
   const cx = P.pos.x + Math.sin(camYaw) * dystK, cz = P.pos.z + Math.cos(camYaw) * dystK;
   const cy = Math.max(P.y + wysK, terrainH(cx, cz) + 2.2);
   _camCel.set(cx + (P.pos.x - cx) * kf, cy + (P.y + 1.62 - cy) * kf, cz + (P.pos.z - cz) * kf);
   // przy kf > 0 pozycja jest DOKŁADNIE celem: wygładza już samo `kf`, a dodatkowy
   // lerp zostawiał kamerę w połowie drogi na cały tryb.
-  camera.position.lerp(_camCel, kf > 0 ? 1 : Math.min(1, dt * 8));
+  camera.position.lerp(_camCel, kf > 0 || G.kamSkok ? 1 : Math.min(1, dt * 8));
+  G.kamSkok = 0;                                   // wyścig LIVE: cięcie na innego zawodnika — kamera od razu na miejscu
   if (G.shake > 0) {
     // SUFIT I SZYBSZY ZANIK. Zrodel trzesienia jest 22 i potrafia sie nakladac
     // (boss + wybuch + cios w tej samej klatce), a zanik „-dt" trzymal duze
@@ -14397,9 +14423,18 @@ function update(dt) {
     camera.position.x += (Math.random() - .5) * sh;
     camera.position.y += (Math.random() - .5) * sh;
   }
-  const patrzD = 2.2 + kf * 18;                    // w pierwszej osobie patrzymy w dal, nie na siebie
-  camera.lookAt(P.pos.x + fx * patrzD, P.y + 1.3 + kf * (Math.tan(F.pitch) * patrzD + 0.32),
-                P.pos.z + fz * patrzD);
+  if (G.wyscig) {
+    // wyścig LIVE: pochylenie dobrane tak, żeby śledzony zawodnik (P) stał ZAWSZE na tej samej wysokości ekranu — G.wyscigKadr
+    // = jak daleko pod środkiem kadru są jego stopy (0,47 ≈ 3/4 wysokości ekranu). Dawniej stały punkt patrzenia 12 j. przed P:
+    // na zakręcie kamera podjeżdża bliżej i zawodnik spadał pod dolną krawędź ekranu
+    const dh = Math.max(0.5, Math.hypot(P.pos.x - camera.position.x, P.pos.z - camera.position.z)), hh = camera.position.y - P.y;
+    const pit = Math.atan2(hh, dh) - Math.atan((G.wyscigKadr ?? 0.47) * Math.tan(camera.fov * Math.PI / 360));
+    camera.lookAt(P.pos.x, camera.position.y - Math.tan(pit) * dh, P.pos.z);
+  } else {
+    const patrzD = 2.2 + kf * 18;                  // w pierwszej osobie patrzymy w dal, nie na siebie
+    camera.lookAt(P.pos.x + fx * patrzD, P.y + 1.3 + kf * (Math.tan(F.pitch) * patrzD + 0.32),
+                  P.pos.z + fz * patrzD);
+  }
 
   // (kołysanie koron drzew przeszło do shadera — korony są instancjonowane per chunk)
 
@@ -15922,7 +15957,7 @@ if (loadTip) {
   await ladowanie(T('Ukrywanie skrzyń…', 'Hiding the crates…'));
   initSkrzynie3D();         // 30.09: modele skrzyń, kufrów i garnka (liczone z kodu, raz) + efekty
   initKarabin3D();          // 28.11: karabin Nonny 3D w widoku z pierwszej osoby (osobna scena, drugi przebieg)
-  initLive();               // 01.12: tryb TikTok LIVE (tylko lokalnie i tylko z ?live=1 / ?live=sym)
+  const liveGotowe = initLive();   // 01.12: tryb TikTok LIVE (tylko lokalnie i tylko z ?live=1 / ?live=sym)
   initZnaczniki();          // 01.10: znaczniki skrzyń w HUD (pula DOM, ikony v2)
   spawnChests(9);
   await ladowanie(T('Stawianie garnków Nonny…', "Setting out Nonna's pots…"));
@@ -16000,11 +16035,25 @@ if (loadTip) {
   // `META.ui.komiks` zapisujemy DOPIERO po zamknięciu — kto zamknie kartę w połowie,
   // dostanie komiks jeszcze raz. Z menu (FABUŁA) nie zapisujemy nic.
   document.getElementById('fabulaBtn').onclick = e => { e.preventDefault(); pokazKomiks({ zMenu: true }); };
+  let komiksKoniec = Promise.resolve();
   if (!META.ui.komiks) {
     menu.style.display = 'none';
-    pokazKomiks().then(() => {
+    komiksKoniec = pokazKomiks().then(() => {
       META.ui.komiks = true; saveMeta();
       menu.style.display = 'flex';
+    });
+  }
+  // ---- AUTOSTART Z PANELU MOSTU (`&start=1`, 04.12) ----
+  // Panel mostu (womb-invaders/most) po wygranym głosowaniu widzów na grę dokleja `&start=1` do adresu zwycięzcy:
+  // bieg rusza sam, bez GRAJ i bez pełnego ekranu (gra stoi w ramce panelu). `start` znika z adresu, żeby F5 pokazał
+  // menu; na świeżym zapisie najpierw komiks, potem bieg. Tak samo robi WOMB INVADERS od 0.2.51.
+  if (/[?&]start=1\b/.test(location.search)) {
+    try { const u = new URL(location.href); u.searchParams.delete('start'); history.replaceState(history.state, '', u.pathname + u.search + u.hash); } catch (e) { /* bez History API: zostaje w adresie */ }
+    Promise.all([komiksKoniec, liveGotowe]).then(() => {   // warstwa LIVE wczytuje się osobno — bez czekania bieg ruszał bez trybu
+      if (G.running) return;
+      document.getElementById('overOv').style.display = 'none';
+      menu.style.display = 'none';
+      newGame();
     });
   }
   // ---- KOD OD NONNY (Ustawienia; 29.09) ----
